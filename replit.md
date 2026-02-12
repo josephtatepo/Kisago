@@ -1,0 +1,77 @@
+# Residelly
+
+## Overview
+
+Residelly is a real estate investment platform focused on off-market properties in Cameroon, Congo, and Haiti. Users can browse property listings, view property details with photo galleries, filter by country or search terms, and submit inquiries about specific properties. The application is a full-stack TypeScript project with a React frontend and Express backend, backed by a PostgreSQL database.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend
+
+- **Framework**: React 18 with TypeScript, using Vite as the build tool and dev server
+- **Routing**: Wouter (lightweight client-side router) with three main pages: Home, Properties listing, and Property Detail
+- **State Management**: TanStack React Query for server state (data fetching, caching, mutations)
+- **UI Components**: shadcn/ui component library (new-york style) built on Radix UI primitives with Tailwind CSS v4
+- **Styling**: Tailwind CSS with CSS variables for theming, custom fonts (Plus Jakarta Sans, Inter) loaded from Google Fonts
+- **Path aliases**: `@/` maps to `client/src/`, `@shared/` maps to `shared/`
+
+### Backend
+
+- **Framework**: Express.js running on Node.js with TypeScript (compiled via tsx)
+- **API Structure**: RESTful JSON API under `/api/` prefix with these endpoints:
+  - `GET /api/properties` — list properties with optional `country` and `search` query filters
+  - `GET /api/properties/latest` — get 6 most recent properties
+  - `GET /api/properties/:id` — get single property by ID
+  - `GET /api/properties/:id/similar` — get similar properties (same country)
+  - `POST /api/inquiries` — submit a property inquiry (validated with Zod)
+- **Storage Pattern**: Interface-based storage layer (`IStorage`) with a `DatabaseStorage` implementation, making it easy to swap implementations
+- **Dev Mode**: Vite dev server is integrated as middleware for HMR during development
+- **Production**: Client is built to `dist/public`, server is bundled with esbuild to `dist/index.cjs`
+
+### Database
+
+- **Database**: PostgreSQL (required, connection via `DATABASE_URL` environment variable)
+- **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
+- **Schema** (in `shared/schema.ts`):
+  - `properties` table: id, title, description, location, country, type, sizeSqm, priceEur, availableDate, photos (text array), features (text array), lat, lng, publisherName
+  - `inquiries` table: id, propertyId, fullName, email, message
+- **Migrations**: Managed via `drizzle-kit push` command (`npm run db:push`)
+- **Seeding**: `server/seed.ts` contains sample property data for initial database population
+
+### Build System
+
+- **Development**: `npm run dev` starts the Express server with Vite middleware for HMR
+- **Production Build**: `npm run build` runs a custom build script that builds the client with Vite and bundles the server with esbuild
+- **Key bundling strategy**: Server dependencies are selectively bundled (allowlisted) to reduce cold start times, while others are kept external
+
+### Shared Code
+
+The `shared/` directory contains the database schema and TypeScript types that are used by both frontend and backend, ensuring type safety across the full stack.
+
+## External Dependencies
+
+### Required Services
+- **PostgreSQL Database**: Required. Connection string must be provided via `DATABASE_URL` environment variable. Uses `pg` (node-postgres) driver with connection pooling.
+- **Session Store**: `connect-pg-simple` is included for PostgreSQL-backed session storage
+
+### GitHub Integration
+- **@octokit/rest**: GitHub API client integrated via Replit's connector system (`server/github.ts`). Uses Replit-specific environment variables (`REPLIT_CONNECTORS_HOSTNAME`, `REPL_IDENTITY`) for authentication token management.
+
+### Key NPM Packages
+- **drizzle-orm** + **drizzle-kit**: Database ORM and migration tooling
+- **zod** + **drizzle-zod**: Schema validation
+- **@tanstack/react-query**: Async data fetching and caching
+- **wouter**: Client-side routing
+- **shadcn/ui** (Radix UI + Tailwind): Component library
+- **express**: HTTP server framework
+- **vite**: Frontend build tool and dev server
+
+### Replit-Specific Plugins
+- `@replit/vite-plugin-runtime-error-modal`: Runtime error overlay in development
+- `@replit/vite-plugin-cartographer`: Development tooling (dev only)
+- `@replit/vite-plugin-dev-banner`: Development banner (dev only)
+- Custom `vite-plugin-meta-images`: Updates OpenGraph meta tags with correct deployment URL
