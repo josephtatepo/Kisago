@@ -1,38 +1,55 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { eq, ilike, and } from "drizzle-orm";
+import { db } from "./db";
+import { properties, inquiries, type Property, type InsertProperty, type Inquiry, type InsertInquiry } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getProperties(country?: string, search?: string): Promise<Property[]>;
+  getProperty(id: number): Promise<Property | undefined>;
+  createProperty(property: InsertProperty): Promise<Property>;
+  createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
+  getLatestProperties(limit?: number): Promise<Property[]>;
+  getSimilarProperties(propertyId: number, country: string, limit?: number): Promise<Property[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+export class DatabaseStorage implements IStorage {
+  async getProperties(country?: string, search?: string): Promise<Property[]> {
+    const conditions = [];
+    if (country) conditions.push(eq(properties.country, country));
+    if (search) conditions.push(ilike(properties.title, `%${search}%`));
 
-  constructor() {
-    this.users = new Map();
+    if (conditions.length > 0) {
+      return db.select().from(properties).where(and(...conditions));
+    }
+    return db.select().from(properties);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getProperty(id: number): Promise<Property | undefined> {
+    const [property] = await db.select().from(properties).where(eq(properties.id, id));
+    return property;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createProperty(property: InsertProperty): Promise<Property> {
+    const [created] = await db.insert(properties).values(property).returning();
+    return created;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createInquiry(inquiry: InsertInquiry): Promise<Inquiry> {
+    const [created] = await db.insert(inquiries).values(inquiry).returning();
+    return created;
+  }
+
+  async getLatestProperties(limit = 6): Promise<Property[]> {
+    return db.select().from(properties).limit(limit);
+  }
+
+  async getSimilarProperties(propertyId: number, country: string, limit = 3): Promise<Property[]> {
+    const results = await db
+      .select()
+      .from(properties)
+      .where(and(eq(properties.country, country)))
+      .limit(limit + 1);
+    return results.filter(p => p.id !== propertyId).slice(0, limit);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
