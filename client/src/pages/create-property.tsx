@@ -84,6 +84,8 @@ function MapPicker({
         zoom={coords ? 14 : 5}
         onClick={(e) => {
           if (!e.latLng) return;
+          // Invalidate any in-flight geocode so it can't overwrite this manual pick.
+          lastReqId.current += 1;
           onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() });
         }}
       >

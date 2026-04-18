@@ -20,7 +20,16 @@ export const properties = pgTable("properties", {
   publisherName: text("publisher_name").notNull().default("Property Solutions"),
 });
 
-export const insertPropertySchema = createInsertSchema(properties).omit({ id: true });
+export const insertPropertySchema = createInsertSchema(properties, {
+  availableDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "availableDate must be in YYYY-MM-DD format")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "availableDate is not a valid date"),
+  sizeSqm: z.number().int().positive(),
+  priceEur: z.number().int().positive(),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+}).omit({ id: true });
 export type InsertProperty = z.infer<typeof insertPropertySchema>;
 export type Property = typeof properties.$inferSelect;
 
