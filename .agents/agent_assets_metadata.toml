@@ -1,0 +1,14 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "BOQs9s4NywOjabeg-pKjQ"
+uri = "file://attached_assets/stock_images/family_documents_planning.jpg"
+type = "image"
+title = "African family looking at documents and laptop together at home, warm lighting, multi-generational"
+
+[[outputs]]
+id = "D9CMS0C8fcNP-WMdW_Xk9"
+uri = "file://attached_assets/stock_images/african_home_villa.jpg"
+type = "image"
+title = "modern African villa house with palm trees in Cameroon, beautiful architecture, sunny day"

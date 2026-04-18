@@ -17,6 +17,9 @@ import {
   Globe2,
   Heart,
 } from "lucide-react";
+import heroVilla from "@assets/stock_images/african_home_villa.jpg";
+import familyDocs from "@assets/stock_images/family_documents_planning.jpg";
+import diasporaPhone from "@assets/stock_images/diaspora_phone_user.jpg";
 
 const FEATURES = [
   {
@@ -73,32 +76,43 @@ export default function Home() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-primary/10 py-20 lg:py-32">
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-primary/10 py-20 lg:py-28">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.08),transparent_50%)]" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="max-w-3xl">
-            <p className="text-sm font-medium text-primary mb-4 tracking-wide uppercase">For the African diaspora</p>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] mb-6" data-testid="text-hero-title">
-              The home base for your family's{" "}
-              <span className="bg-gradient-to-r from-primary to-blue-400 bg-clip-text text-transparent">
-                estates back home
-              </span>
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-xl mb-8 leading-relaxed" data-testid="text-hero-desc">
-              Safeguard deeds, see every family-owned plot on one map, coordinate with relatives back home, and find trusted local professionals — from anywhere in the world. Plus a curated marketplace of vetted investments in Cameroon, Congo, and Haiti.
-            </p>
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <p className="text-sm font-medium text-primary mb-4 tracking-wide uppercase">For the African diaspora</p>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] mb-6" data-testid="text-hero-title">
+                The home base for your family's{" "}
+                <span className="bg-gradient-to-r from-primary to-blue-400 bg-clip-text text-transparent">
+                  estates back home
+                </span>
+              </h1>
+              <p className="text-lg text-muted-foreground max-w-xl mb-8 leading-relaxed" data-testid="text-hero-desc">
+                Safeguard deeds, see every family-owned plot on one map, coordinate with relatives back home, and find trusted local professionals — from anywhere in the world. Plus a curated marketplace of vetted investments in Cameroon, Congo, and Haiti.
+              </p>
 
-            <div className="flex flex-wrap gap-3">
-              <Link href="/features">
-                <Button size="lg" className="gap-2 font-medium" data-testid="button-see-whats-coming">
-                  See what's coming <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Link href="/properties">
-                <Button variant="outline" size="lg" className="gap-2 font-medium" data-testid="button-browse-investments">
-                  Browse curated investments <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/features">
+                  <Button size="lg" className="gap-2 font-medium" data-testid="button-see-whats-coming">
+                    See what's coming <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+                <Link href="/properties">
+                  <Button variant="outline" size="lg" className="gap-2 font-medium" data-testid="button-browse-investments">
+                    Browse curated investments <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+            <div className="hidden lg:block relative">
+              <div className="absolute -inset-4 bg-gradient-to-br from-primary/20 to-blue-400/20 rounded-3xl blur-2xl" />
+              <img
+                src={heroVilla}
+                alt="A modern home back in Africa"
+                className="relative rounded-2xl shadow-2xl object-cover w-full aspect-[4/3]"
+                data-testid="img-hero"
+              />
             </div>
           </div>
         </div>
@@ -200,8 +214,14 @@ export default function Home() {
                 </Button>
               </Link>
             </div>
-            <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl aspect-[4/3] flex items-center justify-center">
-              <FileLock2 className="w-24 h-24 text-primary/30" />
+            <div className="relative">
+              <div className="absolute -inset-3 bg-gradient-to-br from-primary/15 to-blue-400/10 rounded-3xl blur-xl" />
+              <img
+                src={familyDocs}
+                alt="A diaspora family reviewing family documents together"
+                className="relative rounded-2xl shadow-lg object-cover w-full aspect-[4/3]"
+                data-testid="img-family-docs"
+              />
             </div>
           </div>
         </div>
@@ -210,8 +230,14 @@ export default function Home() {
       <section className="py-16 lg:py-24 bg-muted/50" data-testid="section-who-uses">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="order-2 lg:order-1 bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl aspect-[3/4] max-h-[500px] flex items-center justify-center">
-              <Smartphone className="w-24 h-24 text-primary/30" />
+            <div className="order-2 lg:order-1 relative">
+              <div className="absolute -inset-3 bg-gradient-to-br from-primary/15 to-blue-400/10 rounded-3xl blur-xl" />
+              <img
+                src={diasporaPhone}
+                alt="A diaspora family member managing their estate from her phone"
+                className="relative rounded-2xl shadow-lg object-cover w-full aspect-[3/4] max-h-[500px]"
+                data-testid="img-diaspora-phone"
+              />
             </div>
             <div className="order-1 lg:order-2">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-4">
