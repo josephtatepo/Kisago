@@ -8,11 +8,13 @@ import Home from "@/pages/home";
 import Properties from "@/pages/properties";
 import PropertyDetail from "@/pages/property-detail";
 import CreateProperty from "@/pages/create-property";
+import Features from "@/pages/features";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/features" component={Features} />
       <Route path="/properties" component={Properties} />
       <Route path="/properties/new" component={CreateProperty} />
       <Route path="/property/:id">{(params) => <PropertyDetail id={params.id} />}</Route>

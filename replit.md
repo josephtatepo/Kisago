@@ -2,7 +2,11 @@
 
 ## Overview
 
-Residelly is a real estate investment platform focused on off-market properties in Cameroon, Congo, and Haiti. Users can browse property listings, view property details with photo galleries, filter by country or search terms, and submit inquiries about specific properties. The application is a full-stack TypeScript project with a React frontend and Express backend, backed by a PostgreSQL database.
+Residelly is positioned as the home base for African diaspora families managing estates back home (Cameroon, Congo, Haiti, and beyond). The public site (landing + `/features`) communicates this positioning and lists the upcoming family-workspace features (deed vault, family land map, shared to-dos with AI advice, verified notary directory, family tree, mobile PWA, etc.) as "Coming soon".
+
+The only end-to-end product surface live today is the **Curated Investments** marketplace — a vetted off-market property listings flow (browse, view detail with embedded Google Map, list a property with auto-geocoding, send an inquiry). The family-workspace features are marketing-only placeholders for now; no auth, family groups, or workspace data exist yet.
+
+The application is a full-stack TypeScript project with a React frontend and Express backend, backed by a PostgreSQL database.
 
 ## User Preferences
 
@@ -13,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 ### Frontend
 
 - **Framework**: React 18 with TypeScript, using Vite as the build tool and dev server
-- **Routing**: Wouter (lightweight client-side router) with three main pages: Home, Properties listing, and Property Detail
+- **Routing**: Wouter (lightweight client-side router). Public pages: Home (`/`), Features (`/features`, lists what's available now and what's coming soon), Curated Investments listing (`/properties` — URL kept for SEO; navbar label is "Curated Investments"), Property Detail (`/property/:id`), Create Property (`/properties/new`)
 - **State Management**: TanStack React Query for server state (data fetching, caching, mutations)
 - **UI Components**: shadcn/ui component library (new-york style) built on Radix UI primitives with Tailwind CSS v4
 - **Styling**: Tailwind CSS with CSS variables for theming, custom fonts (Plus Jakarta Sans, Inter) loaded from Google Fonts

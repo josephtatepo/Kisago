@@ -9,7 +9,8 @@ export function Navbar() {
 
   const links = [
     { href: "/", label: "Home" },
-    { href: "/properties", label: "Properties" },
+    { href: "/features", label: "Features" },
+    { href: "/properties", label: "Curated Investments" },
   ];
 
   return (
@@ -31,7 +32,7 @@ export function Navbar() {
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
-                data-testid={`link-${link.label.toLowerCase()}`}
+                data-testid={`link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
                 {link.label}
               </Link>
@@ -44,14 +45,21 @@ export function Navbar() {
                 List a Property
               </Button>
             </Link>
-            <Button size="sm" data-testid="button-create-account">
-              Create Account
+            <Button
+              size="sm"
+              disabled
+              title="Coming soon"
+              data-testid="button-create-account"
+            >
+              Create Account · Soon
             </Button>
           </div>
 
           <button
             className="md:hidden p-2 rounded-lg hover:bg-muted transition-colors"
             onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
             data-testid="button-mobile-menu"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -71,6 +79,7 @@ export function Navbar() {
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
               onClick={() => setMobileOpen(false)}
+              data-testid={`link-mobile-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
             >
               {link.label}
             </Link>
@@ -79,7 +88,9 @@ export function Navbar() {
             <Link href="/properties/new" onClick={() => setMobileOpen(false)}>
               <Button variant="outline" size="sm" className="w-full" data-testid="button-list-property-mobile">List a Property</Button>
             </Link>
-            <Button size="sm" className="w-full">Create Account</Button>
+            <Button size="sm" className="w-full" disabled data-testid="button-create-account-mobile">
+              Create Account · Soon
+            </Button>
           </div>
         </div>
       )}

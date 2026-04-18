@@ -12,7 +12,7 @@ export function Footer() {
               <span className="text-lg font-bold">Residelly</span>
             </div>
             <p className="text-sm opacity-60 max-w-xs">
-              Empowering your real estate journey, every step of the way
+              The home base for diaspora families managing estates back home.
             </p>
           </div>
 
@@ -20,8 +20,8 @@ export function Footer() {
             <div className="space-y-3">
               <h4 className="font-semibold opacity-80">Platform</h4>
               <div className="space-y-2 opacity-60">
-                <Link href="/properties" className="block hover:opacity-100 transition-opacity" data-testid="link-footer-properties">Properties</Link>
-                <a href="#feature_grid" className="block hover:opacity-100 transition-opacity" data-testid="link-footer-features">Features</a>
+                <Link href="/features" className="block hover:opacity-100 transition-opacity" data-testid="link-footer-features">Features</Link>
+                <Link href="/properties" className="block hover:opacity-100 transition-opacity" data-testid="link-footer-properties">Curated Investments</Link>
                 <a href="https://en.articles.residelly.com/" className="block hover:opacity-100 transition-opacity" target="_blank" rel="noopener" data-testid="link-footer-articles">Articles</a>
               </div>
             </div>
