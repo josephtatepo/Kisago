@@ -9,7 +9,7 @@ import { Footer } from "@/components/footer";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { fetchConfig } from "@/lib/api";
-import { Building2 } from "lucide-react";
+import { Logo } from "@/components/logo";
 
 interface Props {
   mode: "login" | "signup";
@@ -69,7 +69,7 @@ export default function LoginPage({ mode }: Props) {
       <main className="flex-1 flex items-center justify-center px-4 py-16">
         <div className="w-full max-w-md bg-card border border-border rounded-2xl p-8 shadow-sm" data-testid="card-auth">
           <div className="flex flex-col items-center text-center mb-6">
-            <Building2 className="w-9 h-9 text-primary mb-3" />
+            <Logo className="h-9 w-auto mb-4" />
             <h1 className="text-2xl font-bold tracking-tight" data-testid="text-auth-title">
               {isSignup ? "Create your Residelly account" : "Sign in to Residelly"}
             </h1>

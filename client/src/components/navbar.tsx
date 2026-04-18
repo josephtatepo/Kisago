@@ -1,8 +1,9 @@
 import { Link, useLocation } from "wouter";
-import { Building2, Menu, X, LogOut, LayoutGrid, User as UserIcon } from "lucide-react";
+import { Menu, X, LogOut, LayoutGrid, User as UserIcon } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { Logo } from "@/components/logo";
 
 export function Navbar() {
   const [location, setLocation] = useLocation();
@@ -39,9 +40,8 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border" data-testid="navbar">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2" data-testid="link-home">
-            <Building2 className="w-7 h-7 text-primary" />
-            <span className="text-xl font-bold tracking-tight">Residelly</span>
+          <Link href="/" className="flex items-center" data-testid="link-home">
+            <Logo className="h-8 w-auto" />
           </Link>
 
           <div className="hidden md:flex items-center gap-1">

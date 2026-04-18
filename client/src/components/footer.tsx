@@ -1,5 +1,5 @@
-import { Building2 } from "lucide-react";
 import { Link } from "wouter";
+import { Logo } from "@/components/logo";
 
 export function Footer() {
   return (
@@ -7,9 +7,8 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-col md:flex-row items-start justify-between gap-8">
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Building2 className="w-6 h-6 text-primary" />
-              <span className="text-lg font-bold">Residelly</span>
+            <div className="flex items-center">
+              <Logo variant="dark" className="h-7 w-auto" />
             </div>
             <p className="text-sm opacity-60 max-w-xs">
               The home base for diaspora families managing estates back home.
