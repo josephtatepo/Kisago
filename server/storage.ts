@@ -1,17 +1,103 @@
-import { eq, ilike, and } from "drizzle-orm";
+import { eq, ilike, and, desc } from "drizzle-orm";
 import { db } from "./db";
-import { properties, inquiries, type Property, type InsertProperty, type Inquiry, type InsertInquiry } from "@shared/schema";
+import {
+  properties,
+  inquiries,
+  users,
+  type Property,
+  type InsertProperty,
+  type UpdateProperty,
+  type Inquiry,
+  type InsertInquiry,
+  type User,
+} from "@shared/schema";
 
 export interface IStorage {
+  // Users
+  getUserById(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUserWithPassword(input: { email: string; name: string; passwordHash: string }): Promise<User>;
+  upsertGoogleUser(input: { googleId: string; email: string; name: string; avatarUrl: string | null }): Promise<User>;
+
+  // Properties
   getProperties(country?: string, search?: string): Promise<Property[]>;
   getProperty(id: number): Promise<Property | undefined>;
-  createProperty(property: InsertProperty): Promise<Property>;
-  createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
+  createProperty(property: InsertProperty, ownerId: string): Promise<Property>;
+  updateProperty(id: number, ownerId: string, patch: UpdateProperty): Promise<Property | undefined>;
+  deleteProperty(id: number, ownerId: string): Promise<boolean>;
+  getPropertiesByOwner(ownerId: string): Promise<Property[]>;
   getLatestProperties(limit?: number): Promise<Property[]>;
   getSimilarProperties(propertyId: number, country: string, limit?: number): Promise<Property[]>;
+
+  // Inquiries
+  createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
+  getInquiriesForOwner(ownerId: string): Promise<(Inquiry & { propertyTitle: string })[]>;
 }
 
 export class DatabaseStorage implements IStorage {
+  // Users
+  async getUserById(id: string): Promise<User | undefined> {
+    const [u] = await db.select().from(users).where(eq(users.id, id));
+    return u;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [u] = await db.select().from(users).where(eq(users.email, email));
+    return u;
+  }
+
+  async createUserWithPassword(input: { email: string; name: string; passwordHash: string }): Promise<User> {
+    const [u] = await db
+      .insert(users)
+      .values({ email: input.email, name: input.name, passwordHash: input.passwordHash })
+      .returning();
+    return u;
+  }
+
+  async upsertGoogleUser(input: {
+    googleId: string;
+    email: string;
+    name: string;
+    avatarUrl: string | null;
+  }): Promise<User> {
+    // 1) Match by googleId
+    const [byGoogle] = await db.select().from(users).where(eq(users.googleId, input.googleId));
+    if (byGoogle) {
+      const [updated] = await db
+        .update(users)
+        .set({ name: input.name, avatarUrl: input.avatarUrl ?? byGoogle.avatarUrl })
+        .where(eq(users.id, byGoogle.id))
+        .returning();
+      return updated;
+    }
+    // 2) Match by email — link Google to existing email account
+    const [byEmail] = await db.select().from(users).where(eq(users.email, input.email));
+    if (byEmail) {
+      const [linked] = await db
+        .update(users)
+        .set({
+          googleId: input.googleId,
+          avatarUrl: byEmail.avatarUrl ?? input.avatarUrl,
+          name: byEmail.name || input.name,
+        })
+        .where(eq(users.id, byEmail.id))
+        .returning();
+      return linked;
+    }
+    // 3) Create new
+    const [created] = await db
+      .insert(users)
+      .values({
+        email: input.email,
+        name: input.name,
+        googleId: input.googleId,
+        avatarUrl: input.avatarUrl,
+      })
+      .returning();
+    return created;
+  }
+
+  // Properties
   async getProperties(country?: string, search?: string): Promise<Property[]> {
     const conditions = [];
     if (country) conditions.push(eq(properties.country, country));
@@ -28,9 +114,30 @@ export class DatabaseStorage implements IStorage {
     return property;
   }
 
-  async createProperty(property: InsertProperty): Promise<Property> {
-    const [created] = await db.insert(properties).values(property).returning();
+  async createProperty(property: InsertProperty, ownerId: string): Promise<Property> {
+    const [created] = await db.insert(properties).values({ ...property, ownerId }).returning();
     return created;
+  }
+
+  async updateProperty(id: number, ownerId: string, patch: UpdateProperty): Promise<Property | undefined> {
+    const [updated] = await db
+      .update(properties)
+      .set(patch)
+      .where(and(eq(properties.id, id), eq(properties.ownerId, ownerId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteProperty(id: number, ownerId: string): Promise<boolean> {
+    const deleted = await db
+      .delete(properties)
+      .where(and(eq(properties.id, id), eq(properties.ownerId, ownerId)))
+      .returning({ id: properties.id });
+    return deleted.length > 0;
+  }
+
+  async getPropertiesByOwner(ownerId: string): Promise<Property[]> {
+    return db.select().from(properties).where(eq(properties.ownerId, ownerId)).orderBy(desc(properties.id));
   }
 
   async createInquiry(inquiry: InsertInquiry): Promise<Inquiry> {
@@ -39,7 +146,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLatestProperties(limit = 6): Promise<Property[]> {
-    return db.select().from(properties).limit(limit);
+    return db.select().from(properties).orderBy(desc(properties.id)).limit(limit);
   }
 
   async getSimilarProperties(propertyId: number, country: string, limit = 3): Promise<Property[]> {
@@ -48,7 +155,25 @@ export class DatabaseStorage implements IStorage {
       .from(properties)
       .where(and(eq(properties.country, country)))
       .limit(limit + 1);
-    return results.filter(p => p.id !== propertyId).slice(0, limit);
+    return results.filter((p) => p.id !== propertyId).slice(0, limit);
+  }
+
+  async getInquiriesForOwner(ownerId: string): Promise<(Inquiry & { propertyTitle: string })[]> {
+    const rows = await db
+      .select({
+        id: inquiries.id,
+        propertyId: inquiries.propertyId,
+        fullName: inquiries.fullName,
+        email: inquiries.email,
+        message: inquiries.message,
+        createdAt: inquiries.createdAt,
+        propertyTitle: properties.title,
+      })
+      .from(inquiries)
+      .innerJoin(properties, eq(inquiries.propertyId, properties.id))
+      .where(eq(properties.ownerId, ownerId))
+      .orderBy(desc(inquiries.createdAt));
+    return rows;
   }
 }
 

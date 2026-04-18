@@ -4,7 +4,16 @@
 
 Residelly is positioned as the home base for African diaspora families managing estates back home (Cameroon, Congo, Haiti, and beyond). The public site (landing + `/features`) communicates this positioning and lists the upcoming family-workspace features (deed vault, family land map, shared to-dos with AI advice, verified notary directory, family tree, mobile PWA, etc.) as "Coming soon".
 
-The only end-to-end product surface live today is the **Curated Investments** marketplace — a vetted off-market property listings flow (browse, view detail with embedded Google Map, list a property with auto-geocoding, send an inquiry). The family-workspace features are marketing-only placeholders for now; no auth, family groups, or workspace data exist yet.
+The only end-to-end product surface live today is the **Curated Investments** marketplace — a vetted off-market property listings flow (browse, view detail with embedded Google Map, list a property with auto-geocoding, send an inquiry). Listings are owned by user accounts: signed-in users can create, edit, and delete their own listings, and see inquiries on them. The family-workspace features (deed vault, family land map, etc.) are marketing-only placeholders for now; no family groups or workspace data exist yet.
+
+### Authentication
+
+Native auth (no third-party hosted login screen):
+- **Email + password** (bcryptjs hashing)
+- **Sign in with Google** via `passport-google-oauth20` (requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` secrets; the "Continue with Google" button is automatically hidden when these aren't set)
+- Sessions are stored in PostgreSQL via `connect-pg-simple` (`session` table is auto-created), signed with `SESSION_SECRET`. Cookies are HTTP-only, `sameSite: lax`, `secure` in production
+- `req.user` is shaped as `{ id, email, name, avatarUrl }`. `requireAuth` middleware gates protected routes
+- Google callback URL: `{baseUrl}/api/auth/google/callback`. Base URL is derived from `AUTH_BASE_URL` if set, otherwise the first entry in `REPLIT_DOMAINS`. When you publish to a custom domain (e.g. `residelly.com`), add the matching origin + redirect URI to the Google OAuth client
 
 The application is a full-stack TypeScript project with a React frontend and Express backend, backed by a PostgreSQL database.
 
@@ -17,7 +26,8 @@ Preferred communication style: Simple, everyday language.
 ### Frontend
 
 - **Framework**: React 18 with TypeScript, using Vite as the build tool and dev server
-- **Routing**: Wouter (lightweight client-side router). Public pages: Home (`/`), Features (`/features`, lists what's available now and what's coming soon), Curated Investments listing (`/properties` — URL kept for SEO; navbar label is "Curated Investments"), Property Detail (`/property/:id`), Create Property (`/properties/new`)
+- **Routing**: Wouter (lightweight client-side router). Public pages: Home (`/`), Features (`/features`), Curated Investments listing (`/properties`), Property Detail (`/property/:id`). Auth pages: Login (`/login`), Signup (`/signup`). Authenticated pages: Create Property (`/properties/new`), Edit Property (`/properties/:id/edit`), My Listings + Inquiries (`/my-properties`)
+- **Auth context**: `AuthProvider` in `client/src/hooks/use-auth.tsx` exposes `useAuth()` returning `{ user, isLoading, login, register, logout, refresh }`. Wraps the app in `App.tsx` so the navbar can show the user avatar/dropdown and protected pages can redirect to `/login`
 - **State Management**: TanStack React Query for server state (data fetching, caching, mutations)
 - **UI Components**: shadcn/ui component library (new-york style) built on Radix UI primitives with Tailwind CSS v4
 - **Styling**: Tailwind CSS with CSS variables for theming, custom fonts (Plus Jakarta Sans, Inter) loaded from Google Fonts
@@ -26,14 +36,12 @@ Preferred communication style: Simple, everyday language.
 ### Backend
 
 - **Framework**: Express.js running on Node.js with TypeScript (compiled via tsx)
-- **API Structure**: RESTful JSON API under `/api/` prefix with these endpoints:
-  - `GET /api/config` — returns runtime client config (e.g. Google Maps API key)
-  - `GET /api/properties` — list properties with optional `country` and `search` query filters
-  - `GET /api/properties/latest` — get 6 most recent properties
-  - `GET /api/properties/:id` — get single property by ID
-  - `GET /api/properties/:id/similar` — get similar properties (same country)
-  - `POST /api/properties` — create a new property listing (validated with Zod)
-  - `POST /api/inquiries` — submit a property inquiry (validated with Zod)
+- **API Structure**: RESTful JSON API under `/api/` prefix:
+  - `GET /api/config` — runtime client config (Google Maps key, whether Google auth is enabled)
+  - **Auth**: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/google`, `GET /api/auth/google/callback`
+  - **Properties (public)**: `GET /api/properties` (filters: `country`, `search`), `GET /api/properties/latest`, `GET /api/properties/:id`, `GET /api/properties/:id/similar`
+  - **Properties (auth required)**: `POST /api/properties` (auto-attaches `ownerId`), `PATCH /api/properties/:id` (owner only), `DELETE /api/properties/:id` (owner only), `GET /api/my/properties`, `GET /api/my/inquiries`
+  - `POST /api/inquiries` — public inquiry submission
 - **Storage Pattern**: Interface-based storage layer (`IStorage`) with a `DatabaseStorage` implementation, making it easy to swap implementations
 - **Dev Mode**: Vite dev server is integrated as middleware for HMR during development
 - **Production**: Client is built to `dist/public`, server is bundled with esbuild to `dist/index.cjs`
@@ -43,8 +51,10 @@ Preferred communication style: Simple, everyday language.
 - **Database**: PostgreSQL (required, connection via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
 - **Schema** (in `shared/schema.ts`):
-  - `properties` table: id, title, description, location, country, type, sizeSqm, priceEur, availableDate, photos (text array), features (text array), lat, lng, publisherName
-  - `inquiries` table: id, propertyId, fullName, email, message
+  - `users` table: id (varchar UUID), email (unique), name, passwordHash (nullable for Google-only accounts), googleId (unique, nullable), avatarUrl, createdAt
+  - `properties` table: id (serial), ownerId (varchar, FK → users, nullable to support legacy seed data), title, description, location, country, type, sizeSqm, priceEur, availableDate, photos (text array), features (text array), lat, lng, publisherName
+  - `inquiries` table: id (serial), propertyId, fullName, email, message, createdAt
+  - `session` table — auto-created by `connect-pg-simple`, stores Express sessions
 - **Migrations**: Managed via `drizzle-kit push` command (`npm run db:push`)
 - **Seeding**: `server/seed.ts` contains sample property data for initial database population
 

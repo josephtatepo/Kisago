@@ -253,15 +253,16 @@ export default function Home() {
             ))}
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button
-              size="lg"
-              variant="secondary"
-              className="rounded-full px-6 font-semibold gap-2"
-              disabled
-              data-testid="button-cta-create-account"
-            >
-              Create account · Coming soon
-            </Button>
+            <Link href="/signup">
+              <Button
+                size="lg"
+                variant="secondary"
+                className="rounded-full px-6 font-semibold gap-2"
+                data-testid="button-cta-create-account"
+              >
+                Create account
+              </Button>
+            </Link>
             <Link href="/features">
               <Button
                 size="lg"

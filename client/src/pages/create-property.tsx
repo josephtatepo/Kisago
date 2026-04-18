@@ -1,8 +1,8 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useJsApiLoader, GoogleMap, Marker } from "@react-google-maps/api";
-import { createProperty, fetchConfig } from "@/lib/api";
+import { createProperty, fetchConfig, fetchProperty } from "@/lib/api";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { MapPin, Building2 } from "lucide-react";
 
 const COUNTRIES = ["Cameroon", "Congo", "Haiti"];
@@ -52,7 +53,6 @@ function MapPicker({
 
   const lastReqId = useRef(0);
 
-  // Geocode when address changes (latest request wins).
   useEffect(() => {
     if (!isLoaded || !geocodeRequest || !geocodeRequest.address.trim() || !window.google) return;
     const myReq = geocodeRequest.reqId;
@@ -84,7 +84,6 @@ function MapPicker({
         zoom={coords ? 14 : 5}
         onClick={(e) => {
           if (!e.latLng) return;
-          // Invalidate any in-flight geocode so it can't overwrite this manual pick.
           lastReqId.current += 1;
           onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() });
         }}
@@ -95,13 +94,35 @@ function MapPicker({
   );
 }
 
-export default function CreateProperty() {
+interface Props {
+  mode?: "create" | "edit";
+  propertyId?: string;
+}
+
+export default function CreateProperty({ mode = "create", propertyId }: Props) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const qc = useQueryClient();
+  const { user, isLoading: authLoading } = useAuth();
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reqCounter = useRef(0);
 
+  const isEdit = mode === "edit";
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      const next = isEdit && propertyId ? `/properties/${propertyId}/edit` : "/properties/new";
+      setLocation(`/login?next=${encodeURIComponent(next)}`);
+    }
+  }, [authLoading, user, setLocation, isEdit, propertyId]);
+
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: fetchConfig });
+
+  const { data: existing, isLoading: loadingExisting } = useQuery({
+    queryKey: ["property", propertyId],
+    queryFn: () => fetchProperty(parseInt(propertyId!)),
+    enabled: isEdit && !!propertyId,
+  });
 
   const [form, setForm] = useState({
     title: "",
@@ -118,6 +139,26 @@ export default function CreateProperty() {
   });
   const [coords, setCoords] = useState<Coords | null>(null);
   const [geocodeRequest, setGeocodeRequest] = useState<{ address: string; reqId: number } | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    if (!isEdit || !existing || hydrated) return;
+    setForm({
+      title: existing.title,
+      description: existing.description,
+      location: existing.location,
+      country: existing.country,
+      type: existing.type,
+      sizeSqm: String(existing.sizeSqm),
+      priceEur: String(existing.priceEur),
+      availableDate: existing.availableDate,
+      photos: (existing.photos ?? []).join(", "),
+      features: (existing.features ?? []).join(", "),
+      publisherName: existing.publisherName ?? "",
+    });
+    if (existing.lat != null && existing.lng != null) setCoords({ lat: existing.lat, lng: existing.lng });
+    setHydrated(true);
+  }, [isEdit, existing, hydrated]);
 
   const update = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -137,13 +178,31 @@ export default function CreateProperty() {
   const handlePick = useCallback((c: Coords) => setCoords(c), []);
 
   const mutation = useMutation({
-    mutationFn: createProperty,
-    onSuccess: (created) => {
-      toast({ title: "Property created", description: "Your listing is live." });
-      setLocation(`/property/${created.id}`);
+    mutationFn: async (payload: any) => {
+      if (isEdit) {
+        const res = await fetch(`/api/properties/${propertyId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || "Failed to update");
+        }
+        return res.json();
+      }
+      return createProperty(payload);
+    },
+    onSuccess: (saved) => {
+      qc.invalidateQueries({ queryKey: ["my-properties"] });
+      qc.invalidateQueries({ queryKey: ["latestProperties"] });
+      qc.invalidateQueries({ queryKey: ["property", propertyId] });
+      toast({ title: isEdit ? "Listing updated" : "Property created", description: isEdit ? "Your changes are saved." : "Your listing is live." });
+      setLocation(`/property/${saved.id}`);
     },
     onError: (e: Error) => {
-      toast({ title: "Could not create property", description: e.message, variant: "destructive" });
+      toast({ title: isEdit ? "Could not update" : "Could not create property", description: e.message, variant: "destructive" });
     },
   });
 
@@ -168,9 +227,21 @@ export default function CreateProperty() {
       features: form.features.split(",").map((s) => s.trim()).filter(Boolean),
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
-      publisherName: form.publisherName || "Property Solutions",
+      publisherName: form.publisherName || user?.name || "Property Solutions",
     });
   };
+
+  if (authLoading || (isEdit && loadingExisting)) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center"><div className="text-muted-foreground">Loading…</div></main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!user) return null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -179,10 +250,10 @@ export default function CreateProperty() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="mb-8">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2" data-testid="text-create-title">
-              <Building2 className="w-7 h-7 text-primary" /> List a property
+              <Building2 className="w-7 h-7 text-primary" /> {isEdit ? "Edit your listing" : "List a property"}
             </h1>
             <p className="text-muted-foreground mt-2">
-              Enter an address to auto-locate, or click the map to drop a pin.
+              {isEdit ? "Update the details below and save." : "Enter an address to auto-locate, or click the map to drop a pin."}
             </p>
           </div>
 
@@ -273,7 +344,8 @@ export default function CreateProperty() {
 
               <div>
                 <Label htmlFor="publisherName">Publisher name</Label>
-                <Input id="publisherName" placeholder="Property Solutions" value={form.publisherName} onChange={(e) => update("publisherName", e.target.value)} data-testid="input-publisher" />
+                <Input id="publisherName" placeholder={user.name} value={form.publisherName} onChange={(e) => update("publisherName", e.target.value)} data-testid="input-publisher" />
+                <p className="text-xs text-muted-foreground mt-1">Defaults to your account name if left blank.</p>
               </div>
             </div>
 
@@ -298,7 +370,7 @@ export default function CreateProperty() {
 
               <div className="pt-4 sticky bottom-4">
                 <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending} data-testid="button-submit">
-                  {mutation.isPending ? "Creating..." : "Create property"}
+                  {mutation.isPending ? (isEdit ? "Saving…" : "Creating...") : (isEdit ? "Save changes" : "Create property")}
                 </Button>
               </div>
             </div>

@@ -1,17 +1,39 @@
 import { Link, useLocation } from "wouter";
-import { Building2, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Building2, Menu, X, LogOut, LayoutGrid, User as UserIcon } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 
 export function Navbar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { user, logout } = useAuth();
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   const links = [
     { href: "/", label: "Home" },
     { href: "/features", label: "Features" },
     { href: "/properties", label: "Curated Investments" },
   ];
+
+  const initials = user?.name
+    ? user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()
+    : "";
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
+    setLocation("/");
+  };
 
   return (
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border" data-testid="navbar">
@@ -45,14 +67,55 @@ export function Navbar() {
                 List a Property
               </Button>
             </Link>
-            <Button
-              size="sm"
-              disabled
-              title="Coming soon"
-              data-testid="button-create-account"
-            >
-              Create Account · Soon
-            </Button>
+            {user ? (
+              <div className="relative" ref={menuRef}>
+                <button
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className="flex items-center gap-2 h-9 pl-1 pr-3 rounded-full border border-border hover:bg-muted transition-colors"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  data-testid="button-user-menu"
+                >
+                  {user.avatarUrl ? (
+                    <img src={user.avatarUrl} alt="" className="w-7 h-7 rounded-full object-cover" />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center">
+                      {initials || <UserIcon className="w-4 h-4" />}
+                    </span>
+                  )}
+                  <span className="text-sm font-medium max-w-[120px] truncate" data-testid="text-user-name">{user.name}</span>
+                </button>
+                {menuOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-popover border border-border rounded-xl shadow-lg overflow-hidden" role="menu">
+                    <div className="px-4 py-3 border-b border-border">
+                      <p className="text-sm font-medium truncate">{user.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    </div>
+                    <Link href="/my-properties" onClick={() => setMenuOpen(false)}>
+                      <button className="w-full flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted text-left" data-testid="menu-my-properties">
+                        <LayoutGrid className="w-4 h-4" /> My listings
+                      </button>
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted text-left text-destructive"
+                      data-testid="button-logout"
+                    >
+                      <LogOut className="w-4 h-4" /> Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button variant="ghost" size="sm" data-testid="button-login">Sign in</Button>
+                </Link>
+                <Link href="/signup">
+                  <Button size="sm" data-testid="button-create-account">Create account</Button>
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -88,9 +151,25 @@ export function Navbar() {
             <Link href="/properties/new" onClick={() => setMobileOpen(false)}>
               <Button variant="outline" size="sm" className="w-full" data-testid="button-list-property-mobile">List a Property</Button>
             </Link>
-            <Button size="sm" className="w-full" disabled data-testid="button-create-account-mobile">
-              Create Account · Soon
-            </Button>
+            {user ? (
+              <>
+                <Link href="/my-properties" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" size="sm" className="w-full" data-testid="button-my-properties-mobile">My listings</Button>
+                </Link>
+                <Button size="sm" className="w-full" onClick={handleLogout} data-testid="button-logout-mobile">
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" size="sm" className="w-full" data-testid="button-login-mobile">Sign in</Button>
+                </Link>
+                <Link href="/signup" onClick={() => setMobileOpen(false)}>
+                  <Button size="sm" className="w-full" data-testid="button-create-account-mobile">Create account</Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
