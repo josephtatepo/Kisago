@@ -58,6 +58,7 @@ export async function createProperty(data: InsertProperty): Promise<Property> {
 
 export interface AppConfig {
   googleMapsApiKey: string;
+  googleAuthEnabled: boolean;
 }
 
 export async function fetchConfig(): Promise<AppConfig> {

@@ -26,9 +26,17 @@ export default function LoginPage({ mode }: Props) {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // Honor ?next=/some/path for post-auth redirect (only same-origin paths).
+  const nextDest = (() => {
+    if (typeof window === "undefined") return "/my-properties";
+    const raw = new URLSearchParams(window.location.search).get("next");
+    if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
+    return "/my-properties";
+  })();
+
   useEffect(() => {
-    if (user) setLocation("/my-properties");
-  }, [user, setLocation]);
+    if (user) setLocation(nextDest);
+  }, [user, setLocation, nextDest]);
 
   const isSignup = mode === "signup";
 
@@ -43,7 +51,7 @@ export default function LoginPage({ mode }: Props) {
         await login(email, password);
         toast({ title: "Welcome back" });
       }
-      setLocation("/my-properties");
+      setLocation(nextDest);
     } catch (err) {
       toast({
         title: isSignup ? "Could not create account" : "Could not sign in",

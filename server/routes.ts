@@ -10,7 +10,7 @@ import {
   loginSchema,
 } from "@shared/schema";
 import { ZodError } from "zod";
-import { setupAuth, requireAuth, hashPassword, isGoogleConfigured } from "./auth";
+import { setupAuth, requireAuth, hashPassword, isGoogleConfigured, loginWithRegeneration } from "./auth";
 
 export async function registerRoutes(_httpServer: Server, app: Express): Promise<Server> {
   setupAuth(app);
@@ -31,10 +31,14 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
       if (existing) return res.status(409).json({ message: "An account with that email already exists" });
       const passwordHash = await hashPassword(data.password);
       const user = await storage.createUserWithPassword({ email, name: data.name.trim(), passwordHash });
-      req.login({ id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl }, (err) => {
-        if (err) return next(err);
-        res.status(201).json(req.user);
-      });
+      loginWithRegeneration(
+        req,
+        { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl },
+        (err) => {
+          if (err) return next(err);
+          res.status(201).json(req.user);
+        },
+      );
     } catch (error) {
       if (error instanceof ZodError) return res.status(400).json({ message: "Validation error", errors: error.errors });
       console.error("Register error:", error);
@@ -51,7 +55,7 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
     passport.authenticate("local", (err: Error | null, user: Express.User | false, info: { message?: string } | undefined) => {
       if (err) return next(err);
       if (!user) return res.status(401).json({ message: info?.message || "Invalid email or password" });
-      req.login(user, (loginErr) => {
+      loginWithRegeneration(req, user, (loginErr) => {
         if (loginErr) return next(loginErr);
         res.json(req.user);
       });
@@ -75,13 +79,15 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
 
   if (isGoogleConfigured()) {
     app.get("/api/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
-    app.get(
-      "/api/auth/google/callback",
-      passport.authenticate("google", { failureRedirect: "/login?error=google" }),
-      (_req, res) => {
-        res.redirect("/my-properties");
-      },
-    );
+    app.get("/api/auth/google/callback", (req, res, next) => {
+      passport.authenticate("google", (err: Error | null, user: Express.User | false) => {
+        if (err || !user) return res.redirect("/login?error=google");
+        loginWithRegeneration(req, user, (loginErr) => {
+          if (loginErr) return next(loginErr);
+          res.redirect("/my-properties");
+        });
+      })(req, res, next);
+    });
   }
 
   // ----- Properties -----

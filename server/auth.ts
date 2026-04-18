@@ -81,6 +81,7 @@ export function setupAuth(app: Express): void {
           clientSecret: googleSecret,
           callbackURL: `${getCallbackBaseUrl()}/api/auth/google/callback`,
           scope: ["profile", "email"],
+          state: true,
         },
         async (_accessToken, _refreshToken, profile, done) => {
           try {
@@ -122,6 +123,24 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   if (req.isAuthenticated && req.isAuthenticated() && req.user) return next();
   return res.status(401).json({ message: "Authentication required" });
 };
+
+/**
+ * Establish an authenticated session by first regenerating the session id
+ * (defense against session fixation) and then calling req.login.
+ */
+export function loginWithRegeneration(
+  req: import("express").Request,
+  user: Express.User,
+  cb: (err?: Error) => void,
+): void {
+  req.session.regenerate((regenErr) => {
+    if (regenErr) return cb(regenErr);
+    req.login(user, (loginErr) => {
+      if (loginErr) return cb(loginErr);
+      req.session.save(cb);
+    });
+  });
+}
 
 export async function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, 12);
