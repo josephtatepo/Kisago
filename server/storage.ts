@@ -1,9 +1,10 @@
-import { eq, ilike, and, desc } from "drizzle-orm";
+import { eq, ilike, and, desc, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
   properties,
   inquiries,
   users,
+  featureVotes,
   type Property,
   type InsertProperty,
   type UpdateProperty,
@@ -32,6 +33,10 @@ export interface IStorage {
   // Inquiries
   createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
   getInquiriesForOwner(ownerId: string): Promise<(Inquiry & { propertyTitle: string })[]>;
+
+  // Feature votes
+  getAllFeatureVotes(): Promise<Record<string, number>>;
+  changeFeatureVote(featureKey: string, delta: 1 | -1): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -156,6 +161,26 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(properties.country, country)))
       .limit(limit + 1);
     return results.filter((p) => p.id !== propertyId).slice(0, limit);
+  }
+
+  async getAllFeatureVotes(): Promise<Record<string, number>> {
+    const rows = await db.select().from(featureVotes);
+    const out: Record<string, number> = {};
+    for (const r of rows) out[r.featureKey] = r.count;
+    return out;
+  }
+
+  async changeFeatureVote(featureKey: string, delta: 1 | -1): Promise<number> {
+    // Upsert: if missing, insert with max(delta, 0); else add delta but never go below 0
+    const [row] = await db
+      .insert(featureVotes)
+      .values({ featureKey, count: Math.max(0, delta) })
+      .onConflictDoUpdate({
+        target: featureVotes.featureKey,
+        set: { count: sql`GREATEST(0, ${featureVotes.count} + ${delta})` },
+      })
+      .returning();
+    return row.count;
   }
 
   async getInquiriesForOwner(ownerId: string): Promise<(Inquiry & { propertyTitle: string })[]> {

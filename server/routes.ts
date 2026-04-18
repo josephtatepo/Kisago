@@ -196,6 +196,35 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
     }
   });
 
+  // ----- Feature votes -----
+  app.get("/api/feature-votes", async (_req, res) => {
+    try {
+      const counts = await storage.getAllFeatureVotes();
+      res.json(counts);
+    } catch (error) {
+      console.error("Failed to load feature votes:", error);
+      res.status(500).json({ message: "Failed to load votes" });
+    }
+  });
+
+  app.post("/api/feature-votes/:key", async (req, res) => {
+    try {
+      const key = String(req.params.key || "").trim();
+      if (!key || key.length > 120 || !/^[a-z0-9-]+$/.test(key)) {
+        return res.status(400).json({ message: "Invalid feature key" });
+      }
+      const action = req.body?.action;
+      if (action !== "up" && action !== "down") {
+        return res.status(400).json({ message: "action must be 'up' or 'down'" });
+      }
+      const count = await storage.changeFeatureVote(key, action === "up" ? 1 : -1);
+      res.json({ key, count });
+    } catch (error) {
+      console.error("Failed to change feature vote:", error);
+      res.status(500).json({ message: "Failed to record vote" });
+    }
+  });
+
   app.post("/api/inquiries", async (req, res) => {
     try {
       const data = insertInquirySchema.parse(req.body);

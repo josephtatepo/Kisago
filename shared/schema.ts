@@ -75,3 +75,9 @@ export const inquiries = pgTable("inquiries", {
 export const insertInquirySchema = createInsertSchema(inquiries).omit({ id: true, createdAt: true });
 export type InsertInquiry = z.infer<typeof insertInquirySchema>;
 export type Inquiry = typeof inquiries.$inferSelect;
+
+export const featureVotes = pgTable("feature_votes", {
+  featureKey: text("feature_key").primaryKey(),
+  count: integer("count").notNull().default(0),
+});
+export type FeatureVote = typeof featureVotes.$inferSelect;
