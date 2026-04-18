@@ -39,9 +39,11 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <Button variant="outline" size="sm" data-testid="button-list-property">
-              List a Property
-            </Button>
+            <Link href="/properties/new">
+              <Button variant="outline" size="sm" data-testid="button-list-property">
+                List a Property
+              </Button>
+            </Link>
             <Button size="sm" data-testid="button-create-account">
               Create Account
             </Button>
@@ -74,7 +76,9 @@ export function Navbar() {
             </Link>
           ))}
           <div className="pt-2 space-y-2 border-t border-border">
-            <Button variant="outline" size="sm" className="w-full">List a Property</Button>
+            <Link href="/properties/new" onClick={() => setMobileOpen(false)}>
+              <Button variant="outline" size="sm" className="w-full" data-testid="button-list-property-mobile">List a Property</Button>
+            </Link>
             <Button size="sm" className="w-full">Create Account</Button>
           </div>
         </div>

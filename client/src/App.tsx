@@ -7,12 +7,14 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Properties from "@/pages/properties";
 import PropertyDetail from "@/pages/property-detail";
+import CreateProperty from "@/pages/create-property";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/properties" component={Properties} />
+      <Route path="/properties/new" component={CreateProperty} />
       <Route path="/property/:id">{(params) => <PropertyDetail id={params.id} />}</Route>
       <Route component={NotFound} />
     </Switch>

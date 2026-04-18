@@ -1,4 +1,4 @@
-import type { Property } from "@shared/schema";
+import type { Property, InsertProperty } from "@shared/schema";
 
 export async function fetchProperties(country?: string, search?: string): Promise<Property[]> {
   const params = new URLSearchParams();
@@ -40,5 +40,28 @@ export async function submitInquiry(data: {
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error("Failed to submit inquiry");
+  return res.json();
+}
+
+export async function createProperty(data: InsertProperty): Promise<Property> {
+  const res = await fetch("/api/properties", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to create property");
+  }
+  return res.json();
+}
+
+export interface AppConfig {
+  googleMapsApiKey: string;
+}
+
+export async function fetchConfig(): Promise<AppConfig> {
+  const res = await fetch("/api/config");
+  if (!res.ok) throw new Error("Failed to fetch config");
   return res.json();
 }

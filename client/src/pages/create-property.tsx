@@ -1,0 +1,309 @@
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { useLocation } from "wouter";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useJsApiLoader, GoogleMap, Marker } from "@react-google-maps/api";
+import { createProperty, fetchConfig } from "@/lib/api";
+import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { MapPin, Building2 } from "lucide-react";
+
+const COUNTRIES = ["Cameroon", "Congo", "Haiti"];
+const TYPES = ["House", "Apartment", "Land", "Commercial", "Office"];
+
+const COUNTRY_CENTERS: Record<string, { lat: number; lng: number }> = {
+  Cameroon: { lat: 7.3697, lng: 12.3547 },
+  Congo: { lat: -0.228, lng: 15.8277 },
+  Haiti: { lat: 18.9712, lng: -72.2852 },
+};
+
+const containerStyle = { width: "100%", height: "400px" };
+
+interface Coords { lat: number; lng: number }
+
+function MapPicker({
+  apiKey,
+  country,
+  coords,
+  onPick,
+  geocodeRequest,
+}: {
+  apiKey: string;
+  country: string;
+  coords: Coords | null;
+  onPick: (c: Coords) => void;
+  geocodeRequest: { address: string; reqId: number } | null;
+}) {
+  const { isLoaded } = useJsApiLoader({
+    id: "google-map-script",
+    googleMapsApiKey: apiKey,
+  });
+
+  const lastReqId = useRef(0);
+
+  // Geocode when address changes (latest request wins).
+  useEffect(() => {
+    if (!isLoaded || !geocodeRequest || !geocodeRequest.address.trim() || !window.google) return;
+    const myReq = geocodeRequest.reqId;
+    lastReqId.current = myReq;
+    const geocoder = new window.google.maps.Geocoder();
+    geocoder.geocode({ address: geocodeRequest.address }, (results, status) => {
+      if (myReq !== lastReqId.current) return;
+      if (status === "OK" && results && results[0]) {
+        const loc = results[0].geometry.location;
+        onPick({ lat: loc.lat(), lng: loc.lng() });
+      }
+    });
+  }, [isLoaded, geocodeRequest, onPick]);
+
+  const center = useMemo(
+    () => coords ?? COUNTRY_CENTERS[country] ?? { lat: 0, lng: 0 },
+    [coords, country]
+  );
+
+  if (!isLoaded) {
+    return <div className="w-full rounded-xl bg-muted animate-pulse" style={{ height: 400 }} />;
+  }
+
+  return (
+    <div className="w-full rounded-xl overflow-hidden border border-border" data-testid="map-create">
+      <GoogleMap
+        mapContainerStyle={containerStyle}
+        center={center}
+        zoom={coords ? 14 : 5}
+        onClick={(e) => {
+          if (!e.latLng) return;
+          onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+        }}
+      >
+        {coords && <Marker position={coords} />}
+      </GoogleMap>
+    </div>
+  );
+}
+
+export default function CreateProperty() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reqCounter = useRef(0);
+
+  const { data: config } = useQuery({ queryKey: ["config"], queryFn: fetchConfig });
+
+  const [form, setForm] = useState({
+    title: "",
+    description: "",
+    location: "",
+    country: "Cameroon",
+    type: "House",
+    sizeSqm: "",
+    priceEur: "",
+    availableDate: "",
+    photos: "",
+    features: "",
+    publisherName: "",
+  });
+  const [coords, setCoords] = useState<Coords | null>(null);
+  const [geocodeRequest, setGeocodeRequest] = useState<{ address: string; reqId: number } | null>(null);
+
+  const update = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const queueGeocode = useCallback((address: string) => {
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    geocodeTimer.current = setTimeout(() => {
+      reqCounter.current += 1;
+      setGeocodeRequest({ address, reqId: reqCounter.current });
+    }, 700);
+  }, []);
+
+  const handleLocationChange = (v: string) => {
+    update("location", v);
+    queueGeocode(v);
+  };
+
+  const handlePick = useCallback((c: Coords) => setCoords(c), []);
+
+  const mutation = useMutation({
+    mutationFn: createProperty,
+    onSuccess: (created) => {
+      toast({ title: "Property created", description: "Your listing is live." });
+      setLocation(`/property/${created.id}`);
+    },
+    onError: (e: Error) => {
+      toast({ title: "Could not create property", description: e.message, variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const sizeSqm = parseInt(form.sizeSqm, 10);
+    const priceEur = parseInt(form.priceEur, 10);
+    if (isNaN(sizeSqm) || isNaN(priceEur)) {
+      toast({ title: "Invalid numbers", description: "Size and price must be numbers.", variant: "destructive" });
+      return;
+    }
+    mutation.mutate({
+      title: form.title,
+      description: form.description,
+      location: form.location,
+      country: form.country,
+      type: form.type,
+      sizeSqm,
+      priceEur,
+      availableDate: form.availableDate,
+      photos: form.photos.split(",").map((s) => s.trim()).filter(Boolean),
+      features: form.features.split(",").map((s) => s.trim()).filter(Boolean),
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
+      publisherName: form.publisherName || "Property Solutions",
+    });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar />
+      <main className="flex-1">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="mb-8">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2" data-testid="text-create-title">
+              <Building2 className="w-7 h-7 text-primary" /> List a property
+            </h1>
+            <p className="text-muted-foreground mt-2">
+              Enter an address to auto-locate, or click the map to drop a pin.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="grid lg:grid-cols-2 gap-8">
+            <div className="space-y-5">
+              <div>
+                <Label htmlFor="title">Title *</Label>
+                <Input id="title" required value={form.title} onChange={(e) => update("title", e.target.value)} data-testid="input-title" />
+              </div>
+
+              <div>
+                <Label htmlFor="description">Description *</Label>
+                <Textarea id="description" required rows={4} value={form.description} onChange={(e) => update("description", e.target.value)} data-testid="input-description" />
+              </div>
+
+              <div>
+                <Label htmlFor="location" className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" /> Address *
+                </Label>
+                <Input
+                  id="location"
+                  required
+                  placeholder="123 Main Street, Douala"
+                  value={form.location}
+                  onChange={(e) => handleLocationChange(e.target.value)}
+                  onBlur={(e) => {
+                    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+                    reqCounter.current += 1;
+                    setGeocodeRequest({ address: e.target.value, reqId: reqCounter.current });
+                  }}
+                  data-testid="input-location"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  We'll auto-place a pin on the map. You can also click the map to set it manually.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Country *</Label>
+                  <Select value={form.country} onValueChange={(v) => update("country", v)}>
+                    <SelectTrigger data-testid="select-country"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {COUNTRIES.map((c) => (
+                        <SelectItem key={c} value={c} data-testid={`option-country-${c.toLowerCase()}`}>{c}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Type *</Label>
+                  <Select value={form.type} onValueChange={(v) => update("type", v)}>
+                    <SelectTrigger data-testid="select-type"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {TYPES.map((t) => (
+                        <SelectItem key={t} value={t} data-testid={`option-type-${t.toLowerCase()}`}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="sizeSqm">Size (㎡) *</Label>
+                  <Input id="sizeSqm" type="number" min="1" required value={form.sizeSqm} onChange={(e) => update("sizeSqm", e.target.value)} data-testid="input-size" />
+                </div>
+                <div>
+                  <Label htmlFor="priceEur">Price (€) *</Label>
+                  <Input id="priceEur" type="number" min="1" required value={form.priceEur} onChange={(e) => update("priceEur", e.target.value)} data-testid="input-price" />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="availableDate">Available from *</Label>
+                <Input id="availableDate" type="date" required value={form.availableDate} onChange={(e) => update("availableDate", e.target.value)} data-testid="input-date" />
+              </div>
+
+              <div>
+                <Label htmlFor="photos">Photo URLs (comma-separated)</Label>
+                <Textarea id="photos" rows={2} placeholder="https://..., https://..." value={form.photos} onChange={(e) => update("photos", e.target.value)} data-testid="input-photos" />
+              </div>
+
+              <div>
+                <Label htmlFor="features">Features (comma-separated)</Label>
+                <Input id="features" placeholder="Garden, Garage, Solar" value={form.features} onChange={(e) => update("features", e.target.value)} data-testid="input-features" />
+              </div>
+
+              <div>
+                <Label htmlFor="publisherName">Publisher name</Label>
+                <Input id="publisherName" placeholder="Property Solutions" value={form.publisherName} onChange={(e) => update("publisherName", e.target.value)} data-testid="input-publisher" />
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <Label>Map location {coords && <span className="text-xs text-muted-foreground font-normal">— {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}</span>}</Label>
+              {!config?.googleMapsApiKey ? (
+                <div className="w-full rounded-xl border border-dashed border-border bg-muted flex items-center justify-center p-6 text-sm text-muted-foreground text-center" style={{ height: 400 }} data-testid="map-create-unavailable">
+                  Google Maps key not configured.<br />The map and address geocoding will activate once it's added.
+                </div>
+              ) : (
+                <MapPicker
+                  apiKey={config.googleMapsApiKey}
+                  country={form.country}
+                  coords={coords}
+                  onPick={handlePick}
+                  geocodeRequest={geocodeRequest}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">
+                Tip: click anywhere on the map to drop or move the pin.
+              </p>
+
+              <div className="pt-4 sticky bottom-4">
+                <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending} data-testid="button-submit">
+                  {mutation.isPending ? "Creating..." : "Create property"}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}

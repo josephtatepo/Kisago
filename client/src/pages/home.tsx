@@ -171,9 +171,11 @@ export default function Home() {
                   <span>Enhance your collaboration by sharing links to specific files in your projects such as a video of your property.</span>
                 </li>
               </ul>
-              <Button className="mt-8 gap-2" data-testid="button-manage-property">
-                Manage your property <ArrowRight className="w-4 h-4" />
-              </Button>
+              <Link href="/properties/new">
+                <Button className="mt-8 gap-2" data-testid="button-manage-property">
+                  Manage your property <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
             </div>
             <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl aspect-[4/3] flex items-center justify-center">
               <FolderOpen className="w-24 h-24 text-primary/30" />

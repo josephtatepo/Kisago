@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Ruler, Calendar, ChevronLeft, ChevronRight, Send, Tag } from "lucide-react";
 import { useState } from "react";
+import { PropertyMap } from "@/components/property-map";
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat("en-EU", {
@@ -211,6 +212,13 @@ export default function PropertyDetail({ id }: { id: string }) {
                       </span>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {property.lat != null && property.lng != null && (
+                <div>
+                  <h2 className="text-xl font-bold mb-4">Location</h2>
+                  <PropertyMap lat={property.lat} lng={property.lng} title={property.title} />
                 </div>
               )}
             </div>

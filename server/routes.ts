@@ -1,13 +1,19 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertInquirySchema } from "@shared/schema";
+import { insertInquirySchema, insertPropertySchema } from "@shared/schema";
 import { ZodError } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  app.get("/api/config", (_req, res) => {
+    res.json({
+      googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
+    });
+  });
+
   app.get("/api/properties", async (req, res) => {
     try {
       const country = req.query.country as string | undefined;
@@ -58,6 +64,20 @@ export async function registerRoutes(
       res.json(similar);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch similar properties" });
+    }
+  });
+
+  app.post("/api/properties", async (req, res) => {
+    try {
+      const data = insertPropertySchema.parse(req.body);
+      const property = await storage.createProperty(data);
+      res.status(201).json(property);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Failed to create property:", error);
+      res.status(500).json({ message: "Failed to create property" });
     }
   });
 
