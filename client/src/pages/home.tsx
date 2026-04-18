@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import heroVilla from "@assets/stock_images/african_home_villa.jpg";
 import familyDocs from "@assets/stock_images/family_documents_planning.jpg";
-import diasporaPhone from "@assets/stock_images/diaspora_phone_user.jpg";
+import diasporaPhone from "@assets/generated_images/diaspora_family_phone.png";
 
 const FEATURES = [
   {

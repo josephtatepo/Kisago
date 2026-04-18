@@ -1,5 +1,10 @@
 uploads = []
-generated = []
+
+[[generated]]
+id = "u8aEZBgYJhxBWse7K8Ih0"
+uri = "file://attached_assets/generated_images/diaspora_family_phone.png"
+type = "image"
+title = "diaspora_family_phone"
 
 [[outputs]]
 id = "BOQs9s4NywOjabeg-pKjQ"
@@ -12,3 +17,15 @@ id = "D9CMS0C8fcNP-WMdW_Xk9"
 uri = "file://attached_assets/stock_images/african_home_villa.jpg"
 type = "image"
 title = "modern African villa house with palm trees in Cameroon, beautiful architecture, sunny day"
+
+[[outputs]]
+id = "id21BEcZtV208ShPquxaG"
+uri = "file://attached_assets/stock_images/diaspora_family_1.jpg"
+type = "image"
+title = "Black African woman smiling using mobile phone"
+
+[[outputs]]
+id = "OeLJJZKcZgu2vdeNkSTxu"
+uri = "file://attached_assets/stock_images/diaspora_family_2.jpg"
+type = "image"
+title = "Black African woman smiling using mobile phone"
