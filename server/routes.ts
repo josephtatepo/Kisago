@@ -81,15 +81,30 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
   });
 
   if (isGoogleConfigured()) {
-    app.get("/api/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
-    app.get("/api/auth/google/callback", (req, res, next) => {
-      passport.authenticate("google", (err: Error | null, user: Express.User | false) => {
-        if (err || !user) return res.redirect("/login?error=google");
-        loginWithRegeneration(req, user, (loginErr) => {
-          if (loginErr) return next(loginErr);
-          res.redirect("/my-properties");
-        });
+    // Build the callback URL from the live request so OAuth always returns to
+    // the same domain the user started on (residelly.com, dev preview, etc.).
+    const googleCallbackUrl = (req: import("express").Request) =>
+      `${req.protocol}://${req.hostname}/api/auth/google/callback`;
+
+    app.get("/api/auth/google", (req, res, next) => {
+      passport.authenticate("google", {
+        scope: ["profile", "email"],
+        callbackURL: googleCallbackUrl(req),
       })(req, res, next);
+    });
+
+    app.get("/api/auth/google/callback", (req, res, next) => {
+      passport.authenticate(
+        "google",
+        { callbackURL: googleCallbackUrl(req) },
+        (err: Error | null, user: Express.User | false) => {
+          if (err || !user) return res.redirect("/login?error=google");
+          loginWithRegeneration(req, user, (loginErr) => {
+            if (loginErr) return next(loginErr);
+            res.redirect("/my-properties");
+          });
+        },
+      )(req, res, next);
     });
   }
 

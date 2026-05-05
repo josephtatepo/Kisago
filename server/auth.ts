@@ -79,7 +79,10 @@ export function setupAuth(app: Express): void {
         {
           clientID: googleId,
           clientSecret: googleSecret,
-          callbackURL: `${getCallbackBaseUrl()}/api/auth/google/callback`,
+          // callbackURL is intentionally omitted here; it is passed dynamically
+          // per-request in routes.ts so it always matches the domain the user
+          // is actually on (residelly.com, dev preview, etc.)
+          callbackURL: "/api/auth/google/callback",
           scope: ["profile", "email"],
           state: true,
         },

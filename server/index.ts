@@ -22,6 +22,15 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
+// Permanently redirect the Replit-generated subdomain to the canonical domain
+// so users never see residelly.replit.app in their address bar.
+app.use((req, res, next) => {
+  if (req.hostname === "residelly.replit.app") {
+    return res.redirect(301, `https://www.residelly.com${req.originalUrl}`);
+  }
+  next();
+});
+
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",

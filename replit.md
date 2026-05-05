@@ -13,7 +13,7 @@ Native auth (no third-party hosted login screen):
 - **Sign in with Google** via `passport-google-oauth20` (requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` secrets; the "Continue with Google" button is automatically hidden when these aren't set)
 - Sessions are stored in PostgreSQL via `connect-pg-simple` (`session` table is auto-created), signed with `SESSION_SECRET`. Cookies are HTTP-only, `sameSite: lax`, `secure` in production
 - `req.user` is shaped as `{ id, email, name, avatarUrl }`. `requireAuth` middleware gates protected routes
-- Google callback URL: `{baseUrl}/api/auth/google/callback`. Base URL is derived from `AUTH_BASE_URL` if set, otherwise the first entry in `REPLIT_DOMAINS`. When you publish to a custom domain (e.g. `residelly.com`), add the matching origin + redirect URI to the Google OAuth client
+- Google callback URL: built dynamically from the **live request host** (`req.protocol + req.hostname`), so users stay on whichever domain they arrived from (`www.residelly.com`, the dev preview, etc.). `AUTH_BASE_URL` env var can override this if needed. The `.replit.app` subdomain is permanently 301-redirected to `https://www.residelly.com` in `server/index.ts`. All domains where users may sign in must be listed in the Google Cloud Console as Authorized redirect URIs (e.g. `https://www.residelly.com/api/auth/google/callback`, `https://residelly.com/api/auth/google/callback`, and the dev preview URL).
 
 The application is a full-stack TypeScript project with a React frontend and Express backend, backed by a PostgreSQL database.
 
