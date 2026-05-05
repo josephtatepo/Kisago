@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import { useFeatureVotes } from "@/hooks/use-feature-votes";
+import { WaitlistForm } from "@/components/waitlist-form";
 import {
   ArrowRight,
   Building2,
@@ -138,6 +139,25 @@ export default function Features() {
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed" data-testid="text-features-subtitle">
             We're building the home base for diaspora families managing estates back home. Here's what's live today, and what's on the roadmap.
           </p>
+        </div>
+      </section>
+
+      <section className="py-12 lg:py-16 bg-card border-b border-border" data-testid="section-waitlist-features">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-2xl p-6 sm:p-8">
+            <div className="text-center mb-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
+                Early access
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2" data-testid="text-waitlist-title">
+                Be first when these features go live
+              </h2>
+              <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto">
+                Drop your email and we'll let you know the moment the deed vault, family land map, and the rest of the roadmap open up.
+              </p>
+            </div>
+            <WaitlistForm testIdSuffix="features" />
+          </div>
         </div>
       </section>
 

@@ -81,3 +81,15 @@ export const featureVotes = pgTable("feature_votes", {
   count: integer("count").notNull().default(0),
 });
 export type FeatureVote = typeof featureVotes.$inferSelect;
+
+export const waitlistSignups = pgTable("waitlist_signups", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertWaitlistSignupSchema = createInsertSchema(waitlistSignups, {
+  email: z.string().email("Please enter a valid email").max(254),
+}).omit({ id: true, createdAt: true });
+export type InsertWaitlistSignup = z.infer<typeof insertWaitlistSignupSchema>;
+export type WaitlistSignup = typeof waitlistSignups.$inferSelect;

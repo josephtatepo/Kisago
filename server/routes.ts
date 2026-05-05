@@ -8,6 +8,7 @@ import {
   updatePropertySchema,
   registerSchema,
   loginSchema,
+  insertWaitlistSignupSchema,
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { setupAuth, requireAuth, hashPassword, isGoogleConfigured, loginWithRegeneration } from "./auth";
@@ -240,6 +241,30 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
     } catch (error) {
       console.error("Failed to change feature vote:", error);
       res.status(500).json({ message: "Failed to record vote" });
+    }
+  });
+
+  // ----- Waitlist -----
+  app.post("/api/waitlist", async (req, res) => {
+    try {
+      const data = insertWaitlistSignupSchema.parse(req.body);
+      const { alreadyExisted } = await storage.createWaitlistSignup(data);
+      const count = await storage.getWaitlistCount();
+      res.status(alreadyExisted ? 200 : 201).json({ ok: true, alreadyExisted, count });
+    } catch (error) {
+      if (error instanceof ZodError) return res.status(400).json({ message: "Validation error", errors: error.errors });
+      console.error("Failed to join waitlist:", error);
+      res.status(500).json({ message: "Failed to join waitlist" });
+    }
+  });
+
+  app.get("/api/waitlist/count", async (_req, res) => {
+    try {
+      const count = await storage.getWaitlistCount();
+      res.json({ count });
+    } catch (error) {
+      console.error("Failed to load waitlist count:", error);
+      res.status(500).json({ message: "Failed to load waitlist count" });
     }
   });
 

@@ -54,6 +54,8 @@ Preferred communication style: Simple, everyday language.
   - `users` table: id (varchar UUID), email (unique), name, passwordHash (nullable for Google-only accounts), googleId (unique, nullable), avatarUrl, createdAt
   - `properties` table: id (serial), ownerId (varchar, FK → users, nullable to support legacy seed data), title, description, location, country, type, sizeSqm, priceEur, availableDate, photos (text array), features (text array), lat, lng, publisherName
   - `inquiries` table: id (serial), propertyId, fullName, email, message, createdAt
+  - `feature_votes` table: featureKey (PK), count — backs the upvote module on `/features`
+  - `waitlist_signups` table: id (serial), email (unique), createdAt — backs the early-access email capture on the home CTA and `/features` page (`POST /api/waitlist`, `GET /api/waitlist/count`)
   - `session` table — auto-created by `connect-pg-simple`, stores Express sessions
 - **Migrations**: Managed via `drizzle-kit push` command (`npm run db:push`)
 - **Seeding**: `server/seed.ts` contains sample property data for initial database population

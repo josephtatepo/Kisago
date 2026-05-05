@@ -5,12 +5,15 @@ import {
   inquiries,
   users,
   featureVotes,
+  waitlistSignups,
   type Property,
   type InsertProperty,
   type UpdateProperty,
   type Inquiry,
   type InsertInquiry,
   type User,
+  type WaitlistSignup,
+  type InsertWaitlistSignup,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -37,6 +40,10 @@ export interface IStorage {
   // Feature votes
   getAllFeatureVotes(): Promise<Record<string, number>>;
   changeFeatureVote(featureKey: string, delta: 1 | -1): Promise<number>;
+
+  // Waitlist
+  createWaitlistSignup(input: InsertWaitlistSignup): Promise<{ signup: WaitlistSignup; alreadyExisted: boolean }>;
+  getWaitlistCount(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -181,6 +188,29 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return row.count;
+  }
+
+  async createWaitlistSignup(
+    input: InsertWaitlistSignup,
+  ): Promise<{ signup: WaitlistSignup; alreadyExisted: boolean }> {
+    const email = input.email.toLowerCase().trim();
+    // Atomic upsert: insert if missing, do nothing on conflict. Then read back
+    // either the freshly-inserted row or the pre-existing one. This avoids the
+    // read-then-insert race where two concurrent submissions of the same email
+    // could otherwise crash on the unique constraint.
+    const [inserted] = await db
+      .insert(waitlistSignups)
+      .values({ email })
+      .onConflictDoNothing({ target: waitlistSignups.email })
+      .returning();
+    if (inserted) return { signup: inserted, alreadyExisted: false };
+    const [existing] = await db.select().from(waitlistSignups).where(eq(waitlistSignups.email, email));
+    return { signup: existing, alreadyExisted: true };
+  }
+
+  async getWaitlistCount(): Promise<number> {
+    const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(waitlistSignups);
+    return row?.count ?? 0;
   }
 
   async getInquiriesForOwner(ownerId: string): Promise<(Inquiry & { propertyTitle: string })[]> {

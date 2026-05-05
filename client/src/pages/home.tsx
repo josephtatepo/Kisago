@@ -20,6 +20,7 @@ import {
 import heroVilla from "@assets/stock_images/african_home_villa.jpg";
 import familyDocs from "@assets/stock_images/family_documents_planning.jpg";
 import diasporaPhone from "@assets/generated_images/diaspora_family_phone.png";
+import { WaitlistForm } from "@/components/waitlist-form";
 
 const FEATURES = [
   {
@@ -265,7 +266,14 @@ export default function Home() {
       <section className="py-16 lg:py-24 bg-primary text-primary-foreground" data-testid="section-cta">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-4">Built for the diaspora.</h2>
-          <p className="text-primary-foreground/80 mb-10 max-w-xl mx-auto">Coming soon to your phone.</p>
+          <p className="text-primary-foreground/80 mb-8 max-w-xl mx-auto">
+            Join the early-access list and be first in when the family workspace opens.
+          </p>
+
+          <div className="max-w-lg mx-auto mb-10 text-left">
+            <WaitlistForm variant="dark" testIdSuffix="home-cta" />
+          </div>
+
           <div className="flex flex-wrap justify-center gap-6 mb-10">
             {[
               { icon: Heart, label: "Family-first" },
@@ -279,16 +287,6 @@ export default function Home() {
             ))}
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/signup">
-              <Button
-                size="lg"
-                variant="secondary"
-                className="rounded-full px-6 font-semibold gap-2"
-                data-testid="button-cta-create-account"
-              >
-                Create account
-              </Button>
-            </Link>
             <Link href="/features">
               <Button
                 size="lg"
