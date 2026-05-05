@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useJsApiLoader, GoogleMap, Marker } from "@react-google-maps/api";
+import { useJsApiLoader, GoogleMap, Marker, type Libraries } from "@react-google-maps/api";
 import { fetchConfig } from "@/lib/api";
 import { useMemo } from "react";
+
+const GMAPS_LIBRARIES: Libraries = ["places"];
 
 interface PropertyMapProps {
   lat: number;
@@ -16,6 +18,7 @@ function LoadedMap({ apiKey, lat, lng, title, height }: { apiKey: string } & Pro
   const { isLoaded } = useJsApiLoader({
     id: "google-map-script",
     googleMapsApiKey: apiKey,
+    libraries: GMAPS_LIBRARIES,
   });
 
   const center = useMemo(() => ({ lat, lng }), [lat, lng]);

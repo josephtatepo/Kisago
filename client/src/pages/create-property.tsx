@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useJsApiLoader, GoogleMap, Marker } from "@react-google-maps/api";
+import { useJsApiLoader, GoogleMap, Marker, Autocomplete, type Libraries } from "@react-google-maps/api";
 import { createProperty, fetchConfig, fetchProperty } from "@/lib/api";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -30,9 +30,88 @@ const COUNTRY_CENTERS: Record<string, { lat: number; lng: number }> = {
   Haiti: { lat: 18.9712, lng: -72.2852 },
 };
 
+const COUNTRY_CODES: Record<string, string> = {
+  Cameroon: "cm",
+  Congo: "cg",
+  Haiti: "ht",
+};
+
+const GMAPS_LIBRARIES: Libraries = ["places"];
+
 const containerStyle = { width: "100%", height: "400px" };
 
 interface Coords { lat: number; lng: number }
+
+function AddressAutocomplete({
+  apiKey,
+  country,
+  value,
+  onChange,
+  onSelect,
+  onBlur,
+}: {
+  apiKey: string;
+  country: string;
+  value: string;
+  onChange: (v: string) => void;
+  onSelect: (address: string, coords: Coords) => void;
+  onBlur: (v: string) => void;
+}) {
+  const { isLoaded } = useJsApiLoader({
+    id: "google-map-script",
+    googleMapsApiKey: apiKey,
+    libraries: GMAPS_LIBRARIES,
+  });
+
+  const acRef = useRef<google.maps.places.Autocomplete | null>(null);
+
+  useEffect(() => {
+    if (!acRef.current) return;
+    const code = COUNTRY_CODES[country];
+    acRef.current.setComponentRestrictions(code ? { country: [code] } : null);
+  }, [country]);
+
+  const handlePlaceChanged = () => {
+    const place = acRef.current?.getPlace();
+    if (!place) return;
+    const loc = place.geometry?.location;
+    if (!loc) return;
+    const addr = place.formatted_address || place.name || value;
+    onSelect(addr, { lat: loc.lat(), lng: loc.lng() });
+  };
+
+  const inputEl = (
+    <Input
+      id="location"
+      required
+      placeholder="Start typing an address…"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={(e) => onBlur(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.preventDefault();
+      }}
+      autoComplete="off"
+      data-testid="input-location"
+    />
+  );
+
+  if (!isLoaded) return inputEl;
+
+  return (
+    <Autocomplete
+      onLoad={(ac) => {
+        acRef.current = ac;
+        const code = COUNTRY_CODES[country];
+        if (code) ac.setComponentRestrictions({ country: [code] });
+        ac.setFields(["formatted_address", "geometry.location", "name"]);
+      }}
+      onPlaceChanged={handlePlaceChanged}
+    >
+      {inputEl}
+    </Autocomplete>
+  );
+}
 
 function MapPicker({
   apiKey,
@@ -50,14 +129,16 @@ function MapPicker({
   const { isLoaded } = useJsApiLoader({
     id: "google-map-script",
     googleMapsApiKey: apiKey,
+    libraries: GMAPS_LIBRARIES,
   });
 
   const lastReqId = useRef(0);
 
   useEffect(() => {
-    if (!isLoaded || !geocodeRequest || !geocodeRequest.address.trim() || !window.google) return;
+    if (!isLoaded || !geocodeRequest || !window.google) return;
     const myReq = geocodeRequest.reqId;
     lastReqId.current = myReq;
+    if (!geocodeRequest.address.trim()) return;
     const geocoder = new window.google.maps.Geocoder();
     geocoder.geocode({ address: geocodeRequest.address }, (results, status) => {
       if (myReq !== lastReqId.current) return;
@@ -172,10 +253,28 @@ export default function CreateProperty({ mode = "create", propertyId }: Props) {
     }, 700);
   }, []);
 
-  const handleLocationChange = (v: string) => {
-    update("location", v);
-    queueGeocode(v);
-  };
+  const handleLocationChange = useCallback(
+    (v: string) => {
+      setForm((f) => ({ ...f, location: v }));
+      queueGeocode(v);
+    },
+    [queueGeocode]
+  );
+
+  const handleLocationBlur = useCallback((v: string) => {
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    if (!v.trim()) return;
+    reqCounter.current += 1;
+    setGeocodeRequest({ address: v, reqId: reqCounter.current });
+  }, []);
+
+  const handleAddressSelect = useCallback((address: string, c: Coords) => {
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    reqCounter.current += 1;
+    setGeocodeRequest({ address: "", reqId: reqCounter.current });
+    setForm((f) => ({ ...f, location: address }));
+    setCoords(c);
+  }, []);
 
   const handlePick = useCallback((c: Coords) => setCoords(c), []);
 
@@ -275,21 +374,29 @@ export default function CreateProperty({ mode = "create", propertyId }: Props) {
                 <Label htmlFor="location" className="flex items-center gap-1.5">
                   <MapPin className="w-4 h-4" /> Address *
                 </Label>
-                <Input
-                  id="location"
-                  required
-                  placeholder="123 Main Street, Douala"
-                  value={form.location}
-                  onChange={(e) => handleLocationChange(e.target.value)}
-                  onBlur={(e) => {
-                    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
-                    reqCounter.current += 1;
-                    setGeocodeRequest({ address: e.target.value, reqId: reqCounter.current });
-                  }}
-                  data-testid="input-location"
-                />
+                {config?.googleMapsApiKey ? (
+                  <AddressAutocomplete
+                    apiKey={config.googleMapsApiKey}
+                    country={form.country}
+                    value={form.location}
+                    onChange={handleLocationChange}
+                    onSelect={handleAddressSelect}
+                    onBlur={handleLocationBlur}
+                  />
+                ) : (
+                  <Input
+                    id="location"
+                    required
+                    placeholder="123 Main Street, Douala"
+                    value={form.location}
+                    onChange={(e) => update("location", e.target.value)}
+                    data-testid="input-location"
+                  />
+                )}
                 <p className="text-xs text-muted-foreground mt-1">
-                  We'll auto-place a pin on the map. You can also click the map to set it manually.
+                  {config?.googleMapsApiKey
+                    ? "Pick an address from the suggestions, or click the map to set the pin manually."
+                    : "Maps key not configured — enter the address manually for now."}
                 </p>
               </div>
 
