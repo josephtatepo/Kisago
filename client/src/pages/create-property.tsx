@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { MapPin, Building2 } from "lucide-react";
+import { MapPin, Building2, Upload, X } from "lucide-react";
+import { ObjectUploader } from "@/components/ObjectUploader";
 
 const COUNTRIES = ["Cameroon", "Congo", "Haiti"];
 const TYPES = ["House", "Apartment", "Land", "Commercial", "Office"];
@@ -133,12 +134,13 @@ export default function CreateProperty({ mode = "create", propertyId }: Props) {
     sizeSqm: "",
     priceEur: "",
     availableDate: "",
-    photos: "",
     features: "",
     publisherName: "",
   });
   const [coords, setCoords] = useState<Coords | null>(null);
   const [geocodeRequest, setGeocodeRequest] = useState<{ address: string; reqId: number } | null>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const fileToPathRef = useRef<Map<string, string>>(new Map());
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -152,10 +154,10 @@ export default function CreateProperty({ mode = "create", propertyId }: Props) {
       sizeSqm: String(existing.sizeSqm),
       priceEur: String(existing.priceEur),
       availableDate: existing.availableDate,
-      photos: (existing.photos ?? []).join(", "),
       features: (existing.features ?? []).join(", "),
       publisherName: existing.publisherName ?? "",
     });
+    setPhotos(existing.photos ?? []);
     if (existing.lat != null && existing.lng != null) setCoords({ lat: existing.lat, lng: existing.lng });
     setHydrated(true);
   }, [isEdit, existing, hydrated]);
@@ -223,7 +225,7 @@ export default function CreateProperty({ mode = "create", propertyId }: Props) {
       sizeSqm,
       priceEur,
       availableDate: form.availableDate,
-      photos: form.photos.split(",").map((s) => s.trim()).filter(Boolean),
+      photos,
       features: form.features.split(",").map((s) => s.trim()).filter(Boolean),
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
@@ -333,8 +335,81 @@ export default function CreateProperty({ mode = "create", propertyId }: Props) {
               </div>
 
               <div>
-                <Label htmlFor="photos">Photo URLs (comma-separated)</Label>
-                <Textarea id="photos" rows={2} placeholder="https://..., https://..." value={form.photos} onChange={(e) => update("photos", e.target.value)} data-testid="input-photos" />
+                <Label>Photos</Label>
+                <div className="mt-2 space-y-3">
+                  {photos.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2" data-testid="grid-photos">
+                      {photos.map((url, idx) => (
+                        <div key={url} className="relative aspect-square rounded-md overflow-hidden border border-border bg-muted group">
+                          <img src={url} alt={`Photo ${idx + 1}`} className="w-full h-full object-cover" data-testid={`img-photo-${idx}`} />
+                          <button
+                            type="button"
+                            onClick={() => setPhotos((p) => p.filter((u) => u !== url))}
+                            className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            data-testid={`button-remove-photo-${idx}`}
+                            aria-label="Remove photo"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <ObjectUploader
+                    maxNumberOfFiles={10}
+                    maxFileSize={10 * 1024 * 1024}
+                    buttonClassName="w-full"
+                    onGetUploadParameters={async (file) => {
+                      const res = await fetch("/api/uploads/request-url", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          name: file.name,
+                          size: file.size,
+                          contentType: file.type,
+                        }),
+                      });
+                      if (!res.ok) throw new Error("Failed to get upload URL");
+                      const { uploadURL, objectPath } = await res.json();
+                      fileToPathRef.current.set(file.id, objectPath);
+                      const headers: Record<string, string> = {};
+                      if (file.type) headers["Content-Type"] = file.type;
+                      return {
+                        method: "PUT" as const,
+                        url: uploadURL as string,
+                        headers,
+                      };
+                    }}
+                    onComplete={(result) => {
+                      const newPaths: string[] = [];
+                      for (const f of result.successful ?? []) {
+                        const path = fileToPathRef.current.get(f.id);
+                        if (path) {
+                          newPaths.push(path);
+                          fileToPathRef.current.delete(f.id);
+                        }
+                      }
+                      if (newPaths.length > 0) {
+                        setPhotos((prev) => [...prev, ...newPaths]);
+                        toast({
+                          title: `${newPaths.length} photo${newPaths.length === 1 ? "" : "s"} uploaded`,
+                        });
+                      }
+                      if (result.failed && result.failed.length > 0) {
+                        toast({
+                          title: "Some photos failed to upload",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    {photos.length > 0 ? "Add more photos" : "Upload photos"}
+                  </ObjectUploader>
+                  <p className="text-xs text-muted-foreground">
+                    Drag and drop or pick images from your device. Up to 10 photos, 10MB each.
+                  </p>
+                </div>
               </div>
 
               <div>

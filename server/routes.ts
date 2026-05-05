@@ -11,9 +11,12 @@ import {
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { setupAuth, requireAuth, hashPassword, isGoogleConfigured, loginWithRegeneration } from "./auth";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 export async function registerRoutes(_httpServer: Server, app: Express): Promise<Server> {
   setupAuth(app);
+  registerObjectStorageRoutes(app);
+
 
   app.get("/api/config", (_req, res) => {
     res.json({
