@@ -16,7 +16,7 @@ import { registerObjectStorageRoutes } from "./replit_integrations/object_storag
 
 export async function registerRoutes(_httpServer: Server, app: Express): Promise<Server> {
   setupAuth(app);
-  registerObjectStorageRoutes(app);
+  registerObjectStorageRoutes(app, requireAuth);
 
 
   app.get("/api/config", (_req, res) => {

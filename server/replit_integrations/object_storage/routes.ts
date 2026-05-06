@@ -1,7 +1,10 @@
-import express, { type Express } from "express";
+import express, { type Express, type RequestHandler } from "express";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
-export function registerObjectStorageRoutes(app: Express): void {
+export function registerObjectStorageRoutes(
+  app: Express,
+  requireAuth: RequestHandler,
+): void {
   const objectStorageService = new ObjectStorageService();
 
   /**
@@ -47,6 +50,7 @@ export function registerObjectStorageRoutes(app: Express): void {
    */
   app.put(
     "/api/uploads/file/:objectId",
+    requireAuth,
     express.raw({ type: "*/*", limit: "50mb" }),
     async (req, res) => {
       try {
