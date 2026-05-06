@@ -1,78 +1,92 @@
-import type { Express } from "express";
+import express, { type Express } from "express";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
-/**
- * Register object storage routes for file uploads.
- *
- * This provides example routes for the presigned URL upload flow:
- * 1. POST /api/uploads/request-url - Get a presigned URL for uploading
- * 2. The client then uploads directly to the presigned URL
- *
- * IMPORTANT: These are example routes. Customize based on your use case:
- * - Add authentication middleware for protected uploads
- * - Add file metadata storage (save to database after upload)
- * - Add ACL policies for access control
- */
 export function registerObjectStorageRoutes(app: Express): void {
   const objectStorageService = new ObjectStorageService();
 
   /**
-   * Request a presigned URL for file upload.
+   * Step 1 — client asks for an upload slot.
    *
-   * Request body (JSON):
-   * {
-   *   "name": "filename.jpg",
-   *   "size": 12345,
-   *   "contentType": "image/jpeg"
-   * }
+   * POST /api/uploads/request-url
+   * Body: { name, size, contentType }
+   * Response: { uploadURL: "/api/uploads/file/:id", objectPath: "/objects/uploads/:id" }
    *
-   * Response:
-   * {
-   *   "uploadURL": "https://storage.googleapis.com/...",
-   *   "objectPath": "/objects/uploads/uuid"
-   * }
-   *
-   * IMPORTANT: The client should NOT send the file to this endpoint.
-   * Send JSON metadata only, then upload the file directly to uploadURL.
+   * The upload goes to our own server (not directly to GCS) so there are no
+   * browser CORS restrictions.
    */
-  app.post("/api/uploads/request-url", async (req, res) => {
+  app.post("/api/uploads/request-url", (req, res) => {
     try {
       const { name, size, contentType } = req.body;
-
       if (!name) {
-        return res.status(400).json({
-          error: "Missing required field: name",
-        });
+        return res.status(400).json({ error: "Missing required field: name" });
       }
 
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-
-      // Extract object path from the presigned URL for later reference
-      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+      const objectId = objectStorageService.reserveUploadId();
+      const uploadURL = `/api/uploads/file/${objectId}`;
+      const objectPath = `/objects/uploads/${objectId}`;
 
       res.json({
         uploadURL,
         objectPath,
-        // Echo back the metadata for client convenience
         metadata: { name, size, contentType },
       });
     } catch (error) {
-      console.error("Error generating upload URL:", error);
-      res.status(500).json({ error: "Failed to generate upload URL" });
+      console.error("Error reserving upload slot:", error);
+      res.status(500).json({ error: "Failed to reserve upload slot" });
     }
   });
 
   /**
-   * Serve uploaded objects.
+   * Step 2 — client PUTs the raw file bytes here.
    *
-   * GET /objects/:objectPath(*)
+   * PUT /api/uploads/file/:objectId
+   * Body: raw binary (Content-Type = the file's MIME type)
    *
-   * This serves files from object storage. For public files, no auth needed.
-   * For protected files, add authentication middleware and ACL checks.
+   * express.raw() parses any content-type as a Buffer so the image bytes
+   * don't get mangled by the global express.json() middleware.
+   */
+  app.put(
+    "/api/uploads/file/:objectId",
+    express.raw({ type: "*/*", limit: "50mb" }),
+    async (req, res) => {
+      try {
+        const { objectId } = req.params;
+        if (!/^[0-9a-f-]{36}$/i.test(objectId)) {
+          return res.status(400).json({ error: "Invalid object ID" });
+        }
+
+        const contentType =
+          (req.headers["content-type"] as string | undefined) ||
+          "application/octet-stream";
+        const fileData = req.body as Buffer;
+
+        if (!fileData || fileData.length === 0) {
+          return res.status(400).json({ error: "Empty file body" });
+        }
+
+        await objectStorageService.saveUploadedFile(
+          objectId,
+          fileData,
+          contentType,
+        );
+
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Error saving uploaded file:", error);
+        res.status(500).json({ error: "Failed to save file" });
+      }
+    },
+  );
+
+  /**
+   * Serve stored objects.
+   * GET /objects/* — streams the file from object storage.
    */
   app.get("/objects/*objectPath", async (req, res) => {
     try {
-      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const objectFile = await objectStorageService.getObjectEntityFile(
+        req.path,
+      );
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error("Error serving object:", error);
@@ -83,4 +97,3 @@ export function registerObjectStorageRoutes(app: Express): void {
     }
   });
 }
-

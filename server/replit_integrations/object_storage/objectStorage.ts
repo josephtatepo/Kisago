@@ -130,27 +130,24 @@ export class ObjectStorageService {
     }
   }
 
-  // Gets the upload URL for an object entity.
-  async getObjectEntityUploadURL(): Promise<string> {
+  // Reserves a new upload slot and returns the object ID.
+  reserveUploadId(): string {
+    return randomUUID();
+  }
+
+  // Saves raw file bytes from a server-side upload (avoids browser CORS issues
+  // with direct-to-GCS presigned URLs).
+  async saveUploadedFile(
+    objectId: string,
+    data: Buffer,
+    contentType: string,
+  ): Promise<void> {
     const privateObjectDir = this.getPrivateObjectDir();
-    if (!privateObjectDir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          "tool and set PRIVATE_OBJECT_DIR env var."
-      );
-    }
-
-    const objectId = randomUUID();
     const fullPath = `${privateObjectDir}/uploads/${objectId}`;
-
     const { bucketName, objectName } = parseObjectPath(fullPath);
-
-    // Sign URL for PUT method with TTL
-    return signObjectURL({
-      bucketName,
-      objectName,
-      method: "PUT",
-      ttlSec: 900,
+    const bucket = objectStorageClient.bucket(bucketName);
+    await bucket.file(objectName).save(data, {
+      metadata: { contentType },
     });
   }
 
