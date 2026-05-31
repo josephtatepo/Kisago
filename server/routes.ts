@@ -82,10 +82,15 @@ export async function registerRoutes(_httpServer: Server, app: Express): Promise
   });
 
   if (isGoogleConfigured()) {
-    // Build the callback URL from the live request so OAuth always returns to
-    // the same domain the user started on (residelly.com, dev preview, etc.).
-    const googleCallbackUrl = (req: import("express").Request) =>
-      `${req.protocol}://${req.hostname}/api/auth/google/callback`;
+    // Build the callback URL for Google OAuth.
+    // Prefer AUTH_BASE_URL when set (useful when host headers aren't trustworthy,
+    // e.g. behind certain proxies). Otherwise derive from the live request so
+    // OAuth naturally follows whichever domain the user arrived on.
+    const googleCallbackUrl = (req: import("express").Request) => {
+      const base = process.env.AUTH_BASE_URL?.replace(/\/$/, "") ||
+        `${req.protocol}://${req.hostname}`;
+      return `${base}/api/auth/google/callback`;
+    };
 
     app.get("/api/auth/google", (req, res, next) => {
       passport.authenticate("google", {

@@ -22,10 +22,14 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
-// Permanently redirect the Replit-generated subdomain to the canonical domain
-// so users never see residelly.replit.app in their address bar.
+// In production, permanently redirect the Replit-generated subdomain to the
+// canonical domain so users never see *.replit.app in their address bar.
+// Skipped in development so local/preview environments are unaffected.
 app.use((req, res, next) => {
-  if (req.hostname === "residelly.replit.app") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    req.hostname === "residelly.replit.app"
+  ) {
     return res.redirect(301, `https://www.residelly.com${req.originalUrl}`);
   }
   next();
