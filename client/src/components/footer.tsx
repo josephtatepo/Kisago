@@ -46,7 +46,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-background/10 text-center text-xs opacity-40">
-          &copy; {new Date().getFullYear()} Kisago.com. {t("footer.rights")}
+          &copy; 2026 Kisago.com. {t("footer.rights")}
         </div>
       </div>
     </footer>
