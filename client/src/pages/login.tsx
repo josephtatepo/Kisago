@@ -46,7 +46,7 @@ export default function LoginPage({ mode }: Props) {
     try {
       if (isSignup) {
         await register(email, name, password);
-        toast({ title: "Welcome to Residelly!", description: "Your account is ready." });
+        toast({ title: "Welcome to Kisago!", description: "Your account is ready." });
       } else {
         await login(email, password);
         toast({ title: "Welcome back" });
@@ -71,7 +71,7 @@ export default function LoginPage({ mode }: Props) {
           <div className="flex flex-col items-center text-center mb-6">
             <Logo className="h-9 w-auto mb-4" />
             <h1 className="text-2xl font-bold tracking-tight" data-testid="text-auth-title">
-              {isSignup ? "Create your Residelly account" : "Sign in to Residelly"}
+              {isSignup ? "Create your Kisago account" : "Sign in to Kisago"}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               {isSignup
@@ -145,7 +145,7 @@ export default function LoginPage({ mode }: Props) {
               </>
             ) : (
               <>
-                New to Residelly?{" "}
+                New to Kisago?{" "}
                 <Link href="/signup" className="text-primary font-medium hover:underline" data-testid="link-to-signup">
                   Create an account
                 </Link>

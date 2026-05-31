@@ -41,7 +41,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-background/10 text-center text-xs opacity-40">
-          &copy; {new Date().getFullYear()} residelly.com. All rights reserved.
+          &copy; {new Date().getFullYear()} Kisago. All rights reserved.
         </div>
       </div>
     </footer>

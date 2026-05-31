@@ -62,7 +62,7 @@ const FEATURES = [
   {
     icon: Smartphone,
     title: "Mobile PWA",
-    desc: "Install Residelly on your phone like a native app, with offline-friendly access.",
+    desc: "Install Kisago on your phone like a native app, with offline-friendly access.",
     comingSoon: true,
   },
 ];
@@ -242,13 +242,13 @@ export default function Home() {
             </div>
             <div className="order-1 lg:order-2">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-4">
-                Who Residelly is for
+                Who Kisago is for
               </h2>
               <p className="text-muted-foreground mb-4 leading-relaxed">
                 Diaspora families managing land and homes back in Cameroon, Congo, Haiti — and beyond.
               </p>
               <p className="text-muted-foreground mb-4 leading-relaxed">
-                Whether you're safeguarding an inherited plot, building from abroad, or coordinating across siblings and cousins, Residelly gives your family a single shared workspace.
+                Whether you're safeguarding an inherited plot, building from abroad, or coordinating across siblings and cousins, Kisago gives your family a single shared workspace.
               </p>
               <p className="text-muted-foreground mb-8 leading-relaxed">
                 And if you're looking for the next investment, our curated marketplace surfaces vetted off-market opportunities before they hit the wider market.

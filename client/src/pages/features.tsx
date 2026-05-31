@@ -83,7 +83,7 @@ const COMING_SOON: ComingSoonFeature[] = [
   { key: "shared-todo-ai", icon: ListChecks, title: "Shared To-Do List with AI Advice", desc: "Coordinate tasks with relatives back home, with AI suggestions on how to handle each one." },
   { key: "verified-notary-directory", icon: Stamp, title: "Verified Notary Directory", desc: "Find vetted notaries in Cameroon, Congo, and Haiti, filterable by city and language." },
   { key: "family-tree-builder", icon: Network, title: "Family Tree Builder", desc: "Map out your family with relationships, hometowns, and photos." },
-  { key: "mobile-pwa", icon: Smartphone, title: "Mobile-first PWA install", desc: "Install Residelly on your phone like a native app, with offline-friendly access." },
+  { key: "mobile-pwa", icon: Smartphone, title: "Mobile-first PWA install", desc: "Install Kisago on your phone like a native app, with offline-friendly access." },
   { key: "boundary-verification", icon: Compass, title: "Boundary Verification Trips", desc: "Request a verified visit to confirm and document your land's exact boundaries." },
   { key: "encroachment-reporting", icon: ShieldAlert, title: "Encroachment Reporting", desc: "Flag and track suspected encroachments on your family's land." },
   { key: "trusted-contractors", icon: Hammer, title: "Trusted Contractors Directory", desc: "Browse vetted builders, surveyors, and tradespeople by region and specialty." },
@@ -134,7 +134,7 @@ export default function Features() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <p className="text-sm font-medium text-primary mb-4 tracking-wide uppercase">Features</p>
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight mb-5" data-testid="text-features-title">
-            Everything Residelly does — and what's coming next
+            Everything Kisago does — and what's coming next
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed" data-testid="text-features-subtitle">
             We're building the home base for diaspora families managing estates back home. Here's what's live today, and what's on the roadmap.

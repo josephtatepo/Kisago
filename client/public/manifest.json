@@ -1,13 +1,13 @@
 {
-  "name": "Residelly",
-  "short_name": "Residelly",
-  "description": "Manage your family's estates back home. Browse and list curated property investments in Cameroon, Congo, and Haiti.",
+  "name": "Kisago",
+  "short_name": "Kisago",
+  "description": "Property and infrastructure management for diaspora families. Browse vetted investments in Cameroon, Congo, and Haiti.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "theme_color": "#1a1a2e",
   "categories": ["finance", "lifestyle"],
   "icons": [
     {
@@ -28,6 +28,5 @@
       "type": "image/png"
     }
   ],
-  "screenshots": [],
   "prefer_related_applications": false
 }

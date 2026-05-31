@@ -14,7 +14,7 @@ interface WaitlistCount {
   count: number;
 }
 
-const STORAGE_KEY = "residelly:waitlist-joined";
+const STORAGE_KEY = "kisago:waitlist-joined";
 
 interface WaitlistFormProps {
   variant?: "light" | "dark";
