@@ -6,6 +6,7 @@ import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 import { Building2, Plus, Trash2, Pencil, Mail } from "lucide-react";
 import type { Property, Inquiry } from "@shared/schema";
 
@@ -30,6 +31,7 @@ async function deleteProperty(id: number) {
 }
 
 export default function MyProperties() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -56,9 +58,9 @@ export default function MyProperties() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-properties"] });
       qc.invalidateQueries({ queryKey: ["latestProperties"] });
-      toast({ title: "Listing deleted" });
+      toast({ title: t("myProperties.toastDeleted") });
     },
-    onError: (e: Error) => toast({ title: "Could not delete", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => toast({ title: t("myProperties.toastDeleteError"), description: e.message, variant: "destructive" }),
   });
 
   if (!user) return null;
@@ -71,13 +73,13 @@ export default function MyProperties() {
           <div className="flex items-start justify-between flex-wrap gap-4 mb-8">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-my-properties-title">
-                Your listings
+                {t("myProperties.title")}
               </h1>
-              <p className="text-muted-foreground mt-1">Manage the properties you've listed and the inquiries you've received.</p>
+              <p className="text-muted-foreground mt-1">{t("myProperties.subtitle")}</p>
             </div>
             <Link href="/properties/new">
               <Button className="gap-2" data-testid="button-new-listing">
-                <Plus className="w-4 h-4" /> New listing
+                <Plus className="w-4 h-4" /> {t("myProperties.newListing")}
               </Button>
             </Link>
           </div>
@@ -89,13 +91,13 @@ export default function MyProperties() {
           ) : !properties || properties.length === 0 ? (
             <div className="bg-card border border-dashed border-border rounded-2xl p-12 text-center" data-testid="empty-my-properties">
               <Building2 className="w-12 h-12 text-primary/40 mx-auto mb-4" />
-              <h2 className="text-lg font-semibold">You haven't listed anything yet.</h2>
+              <h2 className="text-lg font-semibold">{t("myProperties.emptyTitle")}</h2>
               <p className="text-muted-foreground mt-2 mb-6 max-w-md mx-auto">
-                List a property to feature it in our curated marketplace and receive inquiries from interested buyers.
+                {t("myProperties.emptyDesc")}
               </p>
               <Link href="/properties/new">
                 <Button className="gap-2" data-testid="button-empty-create">
-                  <Plus className="w-4 h-4" /> List your first property
+                  <Plus className="w-4 h-4" /> {t("myProperties.emptyCta")}
                 </Button>
               </Link>
             </div>
@@ -119,7 +121,7 @@ export default function MyProperties() {
                     <div className="flex gap-2 mt-4 pt-4 border-t border-border">
                       <Link href={`/properties/${p.id}/edit`} className="flex-1">
                         <Button variant="outline" size="sm" className="w-full gap-1.5" data-testid={`button-edit-${p.id}`}>
-                          <Pencil className="w-3.5 h-3.5" /> Edit
+                          <Pencil className="w-3.5 h-3.5" /> {t("myProperties.edit")}
                         </Button>
                       </Link>
                       <Button
@@ -127,7 +129,7 @@ export default function MyProperties() {
                         size="sm"
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => {
-                          if (confirm(`Delete "${p.title}"? This can't be undone.`)) delMut.mutate(p.id);
+                          if (confirm(t("myProperties.deleteConfirm", { title: p.title }))) delMut.mutate(p.id);
                         }}
                         data-testid={`button-delete-${p.id}`}
                       >
@@ -143,7 +145,7 @@ export default function MyProperties() {
           {inquiries && inquiries.length > 0 && (
             <section className="mt-16" data-testid="section-inquiries">
               <h2 className="text-xl font-bold tracking-tight mb-4 flex items-center gap-2">
-                <Mail className="w-5 h-5 text-primary" /> Inquiries ({inquiries.length})
+                <Mail className="w-5 h-5 text-primary" /> {t("myProperties.inquiriesHeading", { count: inquiries.length })}
               </h2>
               <div className="space-y-3">
                 {inquiries.map((q) => (
@@ -152,7 +154,7 @@ export default function MyProperties() {
                       <div>
                         <p className="font-semibold">{q.fullName} <span className="text-muted-foreground font-normal">· {q.email}</span></p>
                         <Link href={`/property/${q.propertyId}`} className="text-sm text-primary hover:underline">
-                          About: {q.propertyTitle}
+                          {t("myProperties.about")} {q.propertyTitle}
                         </Link>
                       </div>
                       <span className="text-xs text-muted-foreground">{new Date(q.createdAt).toLocaleDateString()}</span>

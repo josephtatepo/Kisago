@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +19,7 @@ interface Props {
 export default function LoginPage({ mode }: Props) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const { user, login, register } = useAuth();
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: fetchConfig });
 
@@ -46,15 +48,15 @@ export default function LoginPage({ mode }: Props) {
     try {
       if (isSignup) {
         await register(email, name, password);
-        toast({ title: "Welcome to Kisago!", description: "Your account is ready." });
+        toast({ title: t("auth.welcomeNew"), description: t("auth.accountReady") });
       } else {
         await login(email, password);
-        toast({ title: "Welcome back" });
+        toast({ title: t("auth.welcomeBack") });
       }
       setLocation(nextDest);
     } catch (err) {
       toast({
-        title: isSignup ? "Could not create account" : "Could not sign in",
+        title: isSignup ? t("auth.errCreate") : t("auth.errSignin"),
         description: (err as Error).message,
         variant: "destructive",
       });
@@ -71,12 +73,10 @@ export default function LoginPage({ mode }: Props) {
           <div className="flex flex-col items-center text-center mb-6">
             <Logo className="h-9 w-auto mb-4" />
             <h1 className="text-2xl font-bold tracking-tight" data-testid="text-auth-title">
-              {isSignup ? "Create your Kisago account" : "Sign in to Kisago"}
+              {isSignup ? t("auth.signupTitle") : t("auth.signinTitle")}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {isSignup
-                ? "Start managing your family's estates back home."
-                : "Welcome back. Pick up where you left off."}
+              {isSignup ? t("auth.signupSub") : t("auth.signinSub")}
             </p>
           </div>
 
@@ -88,11 +88,11 @@ export default function LoginPage({ mode }: Props) {
                 data-testid="button-google"
               >
                 <GoogleIcon />
-                Continue with Google
+                {t("auth.google")}
               </a>
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
-                <div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground uppercase tracking-wider">or</span></div>
+                <div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground uppercase tracking-wider">{t("auth.or")}</span></div>
               </div>
             </>
           )}
@@ -100,12 +100,12 @@ export default function LoginPage({ mode }: Props) {
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignup && (
               <div>
-                <Label htmlFor="name">Full name</Label>
+                <Label htmlFor="name">{t("auth.fullName")}</Label>
                 <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} data-testid="input-name" autoComplete="name" />
               </div>
             )}
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("auth.email")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -117,7 +117,7 @@ export default function LoginPage({ mode }: Props) {
               />
             </div>
             <div>
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("auth.password")}</Label>
               <Input
                 id="password"
                 type="password"
@@ -128,26 +128,26 @@ export default function LoginPage({ mode }: Props) {
                 data-testid="input-password"
                 autoComplete={isSignup ? "new-password" : "current-password"}
               />
-              {isSignup && <p className="text-xs text-muted-foreground mt-1">At least 8 characters.</p>}
+              {isSignup && <p className="text-xs text-muted-foreground mt-1">{t("auth.passwordHint")}</p>}
             </div>
             <Button type="submit" className="w-full" disabled={submitting} data-testid="button-submit-auth">
-              {submitting ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
+              {submitting ? t("auth.pleaseWait") : isSignup ? t("auth.createAccount") : t("auth.signIn")}
             </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             {isSignup ? (
               <>
-                Already have an account?{" "}
+                {t("auth.haveAccount")}{" "}
                 <Link href="/login" className="text-primary font-medium hover:underline" data-testid="link-to-login">
-                  Sign in
+                  {t("auth.signIn")}
                 </Link>
               </>
             ) : (
               <>
-                New to Kisago?{" "}
+                {t("auth.noAccount")}{" "}
                 <Link href="/signup" className="text-primary font-medium hover:underline" data-testid="link-to-signup">
-                  Create an account
+                  {t("auth.createAccount")}
                 </Link>
               </>
             )}

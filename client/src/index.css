@@ -256,3 +256,18 @@
     inset: -1px;
   }
 }
+
+@layer utilities {
+  .kisago-gradient {
+    background-image: linear-gradient(120deg, #01EECD 0%, #00F3AC 100%);
+  }
+  .kisago-gradient-text {
+    background-image: linear-gradient(120deg, #01EECD 0%, #00F3AC 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .kisago-gradient-border {
+    border-image: linear-gradient(120deg, #01EECD 0%, #00F3AC 100%) 1;
+  }
+}

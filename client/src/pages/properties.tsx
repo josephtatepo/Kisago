@@ -7,11 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearch } from "wouter";
 
 const COUNTRIES = ["Cameroon", "Congo", "Haiti"];
 
 export default function Properties() {
+  const { t } = useTranslation();
   const searchString = useSearch();
   const urlParams = new URLSearchParams(searchString);
   const initialCountry = urlParams.get("country") || "";
@@ -30,8 +32,8 @@ export default function Properties() {
 
       <div className="bg-muted/50 border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <h1 className="text-3xl font-bold tracking-tight mb-2" data-testid="text-properties-title">Curated investments</h1>
-          <p className="text-muted-foreground mb-6 max-w-2xl">Vetted off-market opportunities in Cameroon, Congo, and Haiti — surfaced before they hit the wider market.</p>
+          <h1 className="text-3xl font-bold tracking-tight mb-2" data-testid="text-properties-title">{t("properties.title")}</h1>
+          <p className="text-muted-foreground mb-6 max-w-2xl">{t("properties.subtitle")}</p>
 
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex gap-2 flex-wrap">
@@ -42,7 +44,7 @@ export default function Properties() {
                 onClick={() => setSelectedCountry("")}
                 data-testid="button-filter-all"
               >
-                All
+                {t("properties.filterAll")}
               </Button>
               {COUNTRIES.map((c) => (
                 <Button
@@ -62,7 +64,7 @@ export default function Properties() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Search investments..."
+                placeholder={t("properties.searchPlaceholder")}
                 className="pl-9 rounded-full"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -98,7 +100,7 @@ export default function Properties() {
             </div>
           ) : (
             <div className="text-center py-20">
-              <p className="text-muted-foreground text-lg" data-testid="text-no-results">No investments found</p>
+              <p className="text-muted-foreground text-lg" data-testid="text-no-results">{t("properties.noResults")}</p>
               {(selectedCountry || searchQuery) && (
                 <Button
                   variant="link"
@@ -106,7 +108,7 @@ export default function Properties() {
                   onClick={() => { setSelectedCountry(""); setSearchQuery(""); }}
                   data-testid="button-clear-filters"
                 >
-                  Clear filters
+                  {t("properties.clearFilters")}
                 </Button>
               )}
             </div>

@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import type { Property } from "@shared/schema";
 import { MapPin, Ruler, Tag } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat("en-EU", {
@@ -11,6 +12,7 @@ function formatPrice(price: number) {
 }
 
 export function PropertyCard({ property }: { property: Property }) {
+  const { t } = useTranslation();
   const mainPhoto = property.photos?.[0];
 
   return (
@@ -26,7 +28,7 @@ export function PropertyCard({ property }: { property: Property }) {
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-              No image
+              {t("propertyCard.noImage")}
             </div>
           )}
           <span className="absolute top-3 left-3 bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full" data-testid={`badge-type-${property.id}`}>

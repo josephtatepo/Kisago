@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Ruler, Calendar, ChevronLeft, ChevronRight, Send, Tag } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { PropertyMap } from "@/components/property-map";
 
 function formatPrice(price: number) {
@@ -20,8 +21,8 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-GB", {
+function formatDate(dateStr: string, locale: string) {
+  return new Date(dateStr).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -30,6 +31,7 @@ function formatDate(dateStr: string) {
 
 export default function PropertyDetail({ id }: { id: string }) {
   const propertyId = parseInt(id);
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [currentPhoto, setCurrentPhoto] = useState(0);
   const [formData, setFormData] = useState({ fullName: "", email: "", message: "" });
@@ -49,11 +51,11 @@ export default function PropertyDetail({ id }: { id: string }) {
   const inquiryMutation = useMutation({
     mutationFn: submitInquiry,
     onSuccess: () => {
-      toast({ title: "Message sent!", description: "The property publisher will contact you soon." });
+      toast({ title: t("propertyDetail.toastSentTitle"), description: t("propertyDetail.toastSentDesc") });
       setFormData({ fullName: "", email: "", message: "" });
     },
     onError: () => {
-      toast({ title: "Error", description: "Failed to send message. Please try again.", variant: "destructive" });
+      toast({ title: t("propertyDetail.toastErrorTitle"), description: t("propertyDetail.toastErrorDesc"), variant: "destructive" });
     },
   });
 
@@ -73,7 +75,7 @@ export default function PropertyDetail({ id }: { id: string }) {
       <div className="min-h-screen flex flex-col">
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-muted-foreground text-lg" data-testid="text-not-found">Property not found</p>
+          <p className="text-muted-foreground text-lg" data-testid="text-not-found">{t("propertyDetail.notFound")}</p>
         </div>
       </div>
     );
@@ -107,7 +109,7 @@ export default function PropertyDetail({ id }: { id: string }) {
               </span>
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />
-                <span data-testid="text-property-date">Available from {formatDate(property.availableDate)}</span>
+                <span data-testid="text-property-date">{t("propertyDetail.availableFrom", { date: formatDate(property.availableDate, i18n.language) })}</span>
               </span>
             </div>
             <p className="text-3xl font-bold text-primary mt-3" data-testid="text-property-price">
@@ -178,21 +180,21 @@ export default function PropertyDetail({ id }: { id: string }) {
                 <div className="flex items-center gap-2">
                   <Ruler className="w-5 h-5 text-primary" />
                   <div>
-                    <p className="text-xs text-muted-foreground">Size</p>
+                    <p className="text-xs text-muted-foreground">{t("propertyDetail.size")}</p>
                     <p className="font-semibold" data-testid="text-property-size">{property.sizeSqm.toLocaleString()} ㎡</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Tag className="w-5 h-5 text-primary" />
                   <div>
-                    <p className="text-xs text-muted-foreground">Type</p>
+                    <p className="text-xs text-muted-foreground">{t("propertyDetail.type")}</p>
                     <p className="font-semibold" data-testid="text-property-type">{property.type}</p>
                   </div>
                 </div>
               </div>
 
               <div>
-                <h2 className="text-xl font-bold mb-4">Property description</h2>
+                <h2 className="text-xl font-bold mb-4">{t("propertyDetail.descriptionHeading")}</h2>
                 <p className="text-muted-foreground leading-relaxed whitespace-pre-line" data-testid="text-property-description">
                   {property.description}
                 </p>
@@ -200,7 +202,7 @@ export default function PropertyDetail({ id }: { id: string }) {
 
               {features.length > 0 && (
                 <div>
-                  <h2 className="text-xl font-bold mb-4">Features</h2>
+                  <h2 className="text-xl font-bold mb-4">{t("propertyDetail.featuresHeading")}</h2>
                   <div className="flex flex-wrap gap-2">
                     {features.map((f, i) => (
                       <span
@@ -217,7 +219,7 @@ export default function PropertyDetail({ id }: { id: string }) {
 
               {property.lat != null && property.lng != null && (
                 <div>
-                  <h2 className="text-xl font-bold mb-4">Location</h2>
+                  <h2 className="text-xl font-bold mb-4">{t("propertyDetail.locationHeading")}</h2>
                   <PropertyMap lat={property.lat} lng={property.lng} title={property.title} />
                 </div>
               )}
@@ -225,14 +227,14 @@ export default function PropertyDetail({ id }: { id: string }) {
 
             <div className="space-y-6">
               <div className="bg-card border border-border rounded-xl p-6 sticky top-24" data-testid="form-contact">
-                <h3 className="font-bold text-lg mb-1">Contacts</h3>
+                <h3 className="font-bold text-lg mb-1">{t("propertyDetail.contactsHeading")}</h3>
                 <p className="text-sm text-muted-foreground mb-5">{property.publisherName}</p>
 
-                <p className="text-sm font-medium mb-4">Contact property publisher</p>
+                <p className="text-sm font-medium mb-4">{t("propertyDetail.contactPublisher")}</p>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <Label htmlFor="fullName">Full name *</Label>
+                    <Label htmlFor="fullName">{t("propertyDetail.fullNameLabel")}</Label>
                     <Input
                       id="fullName"
                       required
@@ -242,7 +244,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="email">Your Email *</Label>
+                    <Label htmlFor="email">{t("propertyDetail.emailLabel")}</Label>
                     <Input
                       id="email"
                       type="email"
@@ -253,7 +255,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="message">Message *</Label>
+                    <Label htmlFor="message">{t("propertyDetail.messageLabel")}</Label>
                     <Textarea
                       id="message"
                       required
@@ -270,7 +272,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                     data-testid="button-send-inquiry"
                   >
                     <Send className="w-4 h-4" />
-                    {inquiryMutation.isPending ? "Sending..." : `Send to ${property.publisherName}`}
+                    {inquiryMutation.isPending ? t("propertyDetail.sending") : t("propertyDetail.sendTo", { name: property.publisherName })}
                   </Button>
                 </form>
               </div>
@@ -279,7 +281,7 @@ export default function PropertyDetail({ id }: { id: string }) {
 
           {similar && similar.length > 0 && (
             <section className="mt-16">
-              <h2 className="text-2xl font-bold tracking-tight mb-6">Similar properties</h2>
+              <h2 className="text-2xl font-bold tracking-tight mb-6">{t("propertyDetail.similarHeading")}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {similar.map((p) => (
                   <PropertyCard key={p.id} property={p} />

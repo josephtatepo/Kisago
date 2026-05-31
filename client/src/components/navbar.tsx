@@ -1,9 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { Menu, X, LogOut, LayoutGrid, User as UserIcon } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 export function Navbar() {
   const [location, setLocation] = useLocation();
@@ -11,6 +13,7 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
 
   useEffect(() => {
     function handler(e: MouseEvent) {
@@ -21,9 +24,9 @@ export function Navbar() {
   }, []);
 
   const links = [
-    { href: "/", label: "Home" },
-    { href: "/features", label: "Features" },
-    { href: "/properties", label: "Curated Investments" },
+    { href: "/", label: t("nav.home"), testId: "home" },
+    { href: "/features", label: t("nav.features"), testId: "features" },
+    { href: "/properties", label: t("nav.investments"), testId: "curated-investments" },
   ];
 
   const initials = user?.name
@@ -54,7 +57,7 @@ export function Navbar() {
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
-                data-testid={`link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
+                data-testid={`link-${link.testId}`}
               >
                 {link.label}
               </Link>
@@ -62,9 +65,10 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
+            <LanguageSwitcher />
             <Link href="/properties/new">
               <Button variant="outline" size="sm" data-testid="button-list-property">
-                List a Property
+                {t("nav.listProperty")}
               </Button>
             </Link>
             {user ? (
@@ -93,7 +97,7 @@ export function Navbar() {
                     </div>
                     <Link href="/my-properties" onClick={() => setMenuOpen(false)}>
                       <button className="w-full flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted text-left" data-testid="menu-my-properties">
-                        <LayoutGrid className="w-4 h-4" /> My listings
+                        <LayoutGrid className="w-4 h-4" /> {t("nav.myListings")}
                       </button>
                     </Link>
                     <button
@@ -101,7 +105,7 @@ export function Navbar() {
                       className="w-full flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted text-left text-destructive"
                       data-testid="button-logout"
                     >
-                      <LogOut className="w-4 h-4" /> Sign out
+                      <LogOut className="w-4 h-4" /> {t("nav.signOut")}
                     </button>
                   </div>
                 )}
@@ -109,24 +113,27 @@ export function Navbar() {
             ) : (
               <>
                 <Link href="/login">
-                  <Button variant="ghost" size="sm" data-testid="button-login">Sign in</Button>
+                  <Button variant="ghost" size="sm" data-testid="button-login">{t("nav.signIn")}</Button>
                 </Link>
                 <Link href="/signup">
-                  <Button size="sm" data-testid="button-create-account">Create account</Button>
+                  <Button size="sm" data-testid="button-create-account">{t("nav.createAccount")}</Button>
                 </Link>
               </>
             )}
           </div>
 
-          <button
-            className="md:hidden p-2 rounded-lg hover:bg-muted transition-colors"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            data-testid="button-mobile-menu"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="flex items-center gap-1 md:hidden">
+            <LanguageSwitcher />
+            <button
+              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+              aria-expanded={mobileOpen}
+              data-testid="button-mobile-menu"
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -142,31 +149,31 @@ export function Navbar() {
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
               onClick={() => setMobileOpen(false)}
-              data-testid={`link-mobile-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
+              data-testid={`link-mobile-${link.testId}`}
             >
               {link.label}
             </Link>
           ))}
           <div className="pt-2 space-y-2 border-t border-border">
             <Link href="/properties/new" onClick={() => setMobileOpen(false)}>
-              <Button variant="outline" size="sm" className="w-full" data-testid="button-list-property-mobile">List a Property</Button>
+              <Button variant="outline" size="sm" className="w-full" data-testid="button-list-property-mobile">{t("nav.listProperty")}</Button>
             </Link>
             {user ? (
               <>
                 <Link href="/my-properties" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" size="sm" className="w-full" data-testid="button-my-properties-mobile">My listings</Button>
+                  <Button variant="outline" size="sm" className="w-full" data-testid="button-my-properties-mobile">{t("nav.myListings")}</Button>
                 </Link>
                 <Button size="sm" className="w-full" onClick={handleLogout} data-testid="button-logout-mobile">
-                  Sign out
+                  {t("nav.signOut")}
                 </Button>
               </>
             ) : (
               <>
                 <Link href="/login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" size="sm" className="w-full" data-testid="button-login-mobile">Sign in</Button>
+                  <Button variant="outline" size="sm" className="w-full" data-testid="button-login-mobile">{t("nav.signIn")}</Button>
                 </Link>
                 <Link href="/signup" onClick={() => setMobileOpen(false)}>
-                  <Button size="sm" className="w-full" data-testid="button-create-account-mobile">Create account</Button>
+                  <Button size="sm" className="w-full" data-testid="button-create-account-mobile">{t("nav.createAccount")}</Button>
                 </Link>
               </>
             )}

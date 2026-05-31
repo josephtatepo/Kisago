@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mail, CheckCircle2, Users } from "lucide-react";
@@ -22,6 +23,7 @@ interface WaitlistFormProps {
 }
 
 export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormProps) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
       });
       if (!r.ok) {
         const body = await r.json().catch(() => ({}));
-        throw new Error(body?.errors?.[0]?.message || body?.message || "Could not join the list");
+        throw new Error(body?.errors?.[0]?.message || body?.message || t("waitlist.genericError"));
       }
       return r.json();
     },
@@ -76,7 +78,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
     setError(null);
     const trimmed = email.trim();
     if (!trimmed) {
-      setError("Please enter your email");
+      setError(t("waitlist.emailRequired"));
       return;
     }
     mutation.mutate(trimmed);
@@ -96,7 +98,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
         data-testid={`status-waitlist-joined-${testIdSuffix}`}
       >
         <CheckCircle2 className={`w-5 h-5 shrink-0 ${isDark ? "" : "text-emerald-600"}`} />
-        <span>You're on the list. We'll email you the moment early access opens.</span>
+        <span>{t("waitlist.joined")}</span>
       </div>
     );
   }
@@ -114,7 +116,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
             type="email"
             inputMode="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t("waitlist.placeholder")}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -126,7 +128,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
                 : ""
             }`}
             disabled={mutation.isPending}
-            aria-label="Email address"
+            aria-label={t("waitlist.emailLabel")}
             data-testid={`input-waitlist-email-${testIdSuffix}`}
           />
         </div>
@@ -138,7 +140,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
           className="h-11 font-semibold"
           data-testid={`button-waitlist-submit-${testIdSuffix}`}
         >
-          {mutation.isPending ? "Joining…" : "Get early access"}
+          {mutation.isPending ? t("waitlist.joining") : t("waitlist.submit")}
         </Button>
       </div>
       {error && (
@@ -157,9 +159,7 @@ export function WaitlistForm({ variant = "light", testIdSuffix }: WaitlistFormPr
           data-testid={`text-waitlist-count-${testIdSuffix}`}
         >
           <Users className="w-3.5 h-3.5" />
-          <span>
-            {count.toLocaleString()} {count === 1 ? "person is" : "people are"} already on the list.
-          </span>
+          <span>{t("waitlist.count", { count })}</span>
         </p>
       )}
     </form>
